@@ -256,7 +256,7 @@
         <div class="quem"><span class="avatar">${ic("pessoa", 22)}</span><div><strong>${esc(S.perfil.nome || S.perfil.usuario)}</strong><span>@${esc(S.perfil.usuario)}</span></div></div>
         ${S.perfil.acesso_casal ? `<div class="grupo-dev"><small>Meus devocionais</small>
           <button class="dev-op og ${S.dev === "g" ? "on" : ""}" data-acao="dev-g"><span class="b g">${ic("folha", 18)}</span>365 dias de gratidão${S.dev === "g" ? `<span class="ok">aberto</span>` : ""}</button>
-          <button class="dev-op ${S.dev === "c" ? "on" : ""}" data-acao="dev-c"><span class="b c">${BROTO(18)}</span>Devocional de casais${S.dev === "c" ? `<span class="ok">aberto</span>` : ""}</button></div>` : ""}
+          <button class="dev-op ${S.dev === "c" ? "on" : ""}" data-acao="dev-c"><span class="b c">${BROTO(18)}</span>365 dias para construir a dois${S.dev === "c" ? `<span class="ok">aberto</span>` : ""}</button></div>` : ""}
         <button class="opcao" data-acao="${S.dev === "c" ? "c-nav-prog" : "nav-prog"}">Meu percurso</button>
         ${S.perfil.is_admin ? `<button class="opcao" data-acao="painel">Painel master</button>` : ""}
         <button class="opcao sair" data-acao="sair">Sair da conta</button>
@@ -450,7 +450,7 @@
         <span class="deco"></span>
         <span class="card-tag">${ic("brilho", 15)} COMEÇA EM ${G.fmtNum(c.lanc)}</span>
         <div class="contagem"><strong>${faltam}</strong><span>${faltam === 1 ? "dia para começar" : "dias para começar"}</span></div>
-        <p>O devocional de casais já está liberado para vocês. Enquanto isso, conheçam como será cada dia.</p>
+        <p>O 365 Dias para Construir a Dois já está liberado para vocês. Enquanto isso, conheçam como será cada dia.</p>
         <button class="btn-prim largo" data-acao="c-teste">Fazer um dia de teste ${ic("seta", 18)}</button>
       </section>`;
     } else if (c.aguardando) {
@@ -459,7 +459,7 @@
     } else {
       const n = c.card, d = DC[n - 1], e = c.etapa(n), feitoCard = c.feito(n);
       const btn = feitoCard ? "Rever o momento de hoje" : n === c.hojeN ? "Abrir momento de hoje" : `Abrir momento do Dia ${n}`;
-      card = `<section class="card-verde" aria-label="Devocional de casais">
+      card = `<section class="card-verde" aria-label="365 Dias para Construir a Dois">
         <span class="deco"></span>
         <div class="card-topo"><span class="card-tag">${ic("brilho", 15)} DIA ${n}${n === c.hojeN ? " · HOJE" : ""}</span></div>
         <div class="card-etapa">ETAPA ${e.n} · ${esc(e.tema.toUpperCase())}</div>
@@ -472,13 +472,13 @@
       </section>`;
     }
     return `<header class="topo-inicio">
-        <div class="marca">${seloC()}<div><small>devocional para</small><strong>casais</strong></div></div>
+        <div class="marca">${seloC()}<div><small>365 dias para</small><strong>construir a dois</strong></div></div>
         <button class="btn-icone" data-acao="menu" aria-label="Abrir menu">${ic("menu", 22)}</button>
       </header>
       <div class="rolagem">
         <section class="saudacao">
           <span class="kicker">${esc(G.fmtLonga(c.hoje))}</span>
-          <h1 class="titulo">${sd},<br><em>vamos agradecer juntos?</em></h1>
+          <h1 class="titulo">${sd},<br><em>vamos construir juntos?</em></h1>
           <p class="aux">Alguns minutos a dois, na presença de Deus.</p>
         </section>
         ${card}
@@ -628,7 +628,7 @@
   function conteudoShareCasal() {
     const cc = CC(), tab = S.share.tab, teste = !!S.p.teste || cc.pre;
     const n = teste ? 1 : (S.p.dia || cc.card), d = DC[n - 1], e = cc.etapa(n);
-    const link = C().link, marca = "Devocional de casais", base = { tema: "casal", marca, link };
+    const link = C().link, marca = "365 dias para construir a dois", base = { tema: "casal", marca, link };
     const arq = `casal-${teste ? "teste" : "dia-" + n}.png`;
     const frase = (t) => t.charAt(0) + t.slice(1).toLowerCase();
     if (tab === "m" && d.frase) {
