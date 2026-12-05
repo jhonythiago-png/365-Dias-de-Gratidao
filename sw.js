@@ -2,12 +2,12 @@
    Estratégia "rede primeiro": com internet, o app sempre carrega a versão mais nova
    publicada no GitHub; sem internet, usa a cópia guardada no aparelho.
    Ao publicar uma atualização, você pode aumentar a VERSAO (opcional; serve para limpar caches antigos). */
-const VERSAO = "g365-v5";
+const VERSAO = "g365-v6";
 const ARQUIVOS = [
   "./", "./index.html", "./admin.html", "./manifest.webmanifest",
   "./css/app.css", "./css/admin.css",
   "./js/config.js", "./js/dados.js", "./js/dados-casais.js", "./js/arvore-dados.js", "./js/comum.js", "./js/app.js", "./js/admin.js",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./img/jovens/coracao.svg"
 ];
 
 self.addEventListener("install", (e) => {

@@ -15,12 +15,29 @@
     login: { aba: "entrar", erro: "", nome: "", usuario: "" },
     timer: { min: 3, secs: 180, run: false, iv: null },
     share: { tab: "v", modelo: 0, chave: "", url: "" },
-    dev: "g",                        // "g" = Gratidão, "c" = Casais
+    dev: "g",                        // "g" = Gratidão, "c" = Casais, "j" = Jovens
     concCasal: new Map(),            // dia -> Date (local) da conclusão no Casais
+    concJov: new Map(),              // dia -> Date (local) da conclusão no devocional jovens
     etapa2: false                    // momento a dois: etapa 1 (orar) ou 2 (agradecer)
   };
   const DC = window.DIAS_CASAL || [], ETAPAS = window.ETAPAS_CASAL || [];
-  try { if (localStorage.getItem("g365_dev") === "c") S.dev = "c"; } catch (e) {}
+  try { const dv = localStorage.getItem("g365_dev"); if (dv === "c" || dv === "j") S.dev = dv; } catch (e) {}
+  const telaInicial = () => (S.dev === "c" ? "c-home" : S.dev === "j" ? "j-home" : "home");
+
+  /* ---------- Devocional jovens: nome e logo provisórios (trocar só aqui) ---------- */
+  const MJ = { pre: "devocional", nome: "jovens", menu: "Devocional jovens" };
+  const logoJ = (t = 40, cls = "") => `<img class="logo-j ${cls}" src="img/jovens/coracao.svg" width="${t}" height="${t}" alt="">`;
+  const JV = () => window.JOVENS || { dias: [], jornadas: [], blocos: [] };
+  let jovensPromessa = null;
+  function carregarJovens() {
+    if (window.JOVENS) return Promise.resolve();
+    if (!jovensPromessa) jovensPromessa = new Promise((ok, falha) => {
+      const sc = document.createElement("script");
+      sc.src = "js/dados-jovens.js"; sc.onload = () => ok(); sc.onerror = () => { jovensPromessa = null; falha(new Error("dados")); };
+      document.head.appendChild(sc);
+    });
+    return jovensPromessa;
+  }
 
   /* ---------- Tamanho do texto ---------- */
   const ESCALAS = [0.92, 1, 1.12, 1.26];
@@ -72,6 +89,25 @@
     return { hoje, lanc, pre, inicio, liberado, hojeN: lib, feito, nF, card, etapa, aguardando: lib > DC.length && card > DC.length };
   }
 
+  /* ---------- Regras do devocional jovens: começa quando quiser, um dia por dia ---------- */
+  function CJ() {
+    const hoje = G.hoje(), J = JV(), total = J.dias.length || 365;
+    const lanc = S.config.jovens_lancamento ? G.dataISO(S.config.jovens_lancamento) : hoje;
+    const pre = hoje < lanc && !S.perfil.is_admin;
+    let inicio = null;
+    S.concJov.forEach((d) => { if (!inicio || d < inicio) inicio = d; });
+    const lib = pre ? 0 : inicio ? Math.min(365, Math.max(1, G.diasEntre(inicio, hoje) + 1)) : 1;
+    const liberado = Math.min(lib, total);
+    const feito = (n) => S.concJov.has(n);
+    const nF = S.concJov.size;
+    let card = Math.max(1, liberado);
+    for (let d = 1; d <= liberado; d++) { if (!feito(d)) { card = d; break; } }
+    let seq = 0, j = feito(liberado) ? liberado : liberado - 1;
+    while (j >= 1 && feito(j)) { seq++; j--; }
+    const jornada = (n) => J.jornadas.find((x) => n >= x.ini && n <= x.fim) || J.jornadas[0];
+    return { hoje, lanc, pre, inicio, liberado, hojeN: lib, feito, nF, card, seq, jornada };
+  }
+
   /* ============================================================
      Navegação (com suporte ao botão voltar do Android)
      ============================================================ */
@@ -90,7 +126,7 @@
     if (S.menu) { S.menu = false; render(); return; }
     const ant = S.pilha.pop();
     if (ant) { S.tela = ant.tela; S.p = ant.p; }
-    else S.tela = S.dev === "c" ? "c-home" : "home", S.p = {};
+    else S.tela = telaInicial(), S.p = {};
     render(true);
   });
 
@@ -117,7 +153,17 @@
         const pc = await sb.from("progresso_casal").select("dia, concluido_em").eq("user_id", S.user.id);
         (pc.data || []).forEach((r) => S.concCasal.set(r.dia, G.dataLocalDeTimestamp(r.concluido_em)));
       } catch (e) {}
-    } else S.dev = "g";
+    } else if (S.dev === "c") S.dev = "g";
+    S.concJov = new Map();
+    if (S.perfil.acesso_jovens) {
+      try {
+        const [pj] = await Promise.all([
+          sb.from("progresso_jovens").select("dia, concluido_em").eq("user_id", S.user.id),
+          carregarJovens()
+        ]);
+        (pj.data || []).forEach((r) => S.concJov.set(r.dia, G.dataLocalDeTimestamp(r.concluido_em)));
+      } catch (e) { if (S.dev === "j" && !window.JOVENS) S.dev = "g"; }
+    } else if (S.dev === "j") S.dev = "g";
     sb.rpc("registrar_acesso").then(() => {}, () => {});
   }
 
@@ -126,7 +172,7 @@
      ============================================================ */
   const selo = (cls = "") => `<span class="selo ${cls}">${ic("folha", cls === "p" ? 15 : cls === "g" ? 28 : 18)}</span>`;
   const cab = (titulo) => `<header class="cab"><button class="btn-icone" data-acao="voltar" aria-label="Voltar">${ic("voltar", 22)}</button><strong>${esc(titulo)}</strong>${selo("p")}</header>`;
-  const nav = (ativo) => { const px = S.dev === "c" ? "c-" : ""; return `<nav class="nav" aria-label="Navegação principal">
+  const nav = (ativo) => { const px = S.dev === "c" ? "c-" : S.dev === "j" ? "j-" : ""; return `<nav class="nav" aria-label="Navegação principal">
       <button class="${ativo === "home" ? "ativo" : ""}" data-acao="${px}nav-home">${ic("casa", 22, 1.7)}Início</button>
       <button class="${ativo === "dev" ? "ativo" : ""}" data-acao="${px}nav-hoje">${ic("livro", 22, 1.7)}Hoje</button>
       <button class="${ativo === "prog" ? "ativo" : ""}" data-acao="${px}nav-prog">${ic("bussola", 22, 1.7)}Progresso</button>
@@ -134,6 +180,7 @@
   const BROTO = (t = 18) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 15c0-4-3-6.5-7.5-6.5 0 4.2 3 6.5 7.5 6.5z"/><path d="M12 12c0-4.6 3.4-7.5 8-7.5 0 4.8-3.4 7.5-8 7.5z"/><path d="M8.5 21h7"/></svg>`;
   const seloC = (cls = "") => `<span class="selo ${cls}">${BROTO(cls === "p" ? 17 : 21)}</span>`;
   const cabC = (titulo) => `<header class="cab"><button class="btn-icone" data-acao="voltar" aria-label="Voltar">${ic("voltar", 22)}</button><strong>${esc(titulo)}</strong>${seloC("p")}</header>`;
+  const cabJ = (titulo) => `<header class="cab"><button class="btn-icone" data-acao="voltar" aria-label="Voltar">${ic("voltar", 22)}</button><strong>${esc(titulo)}</strong>${logoJ(32)}</header>`;
   const regua = (nF, clara) => {
     const pct = nF / 365 * 100;
     return `<div class="regua ${clara ? "clara" : ""}">
@@ -254,10 +301,11 @@
     return `<div class="veu" data-acao="menu-fechar"></div>
       <div class="folha" role="dialog" aria-label="Menu">
         <div class="quem"><span class="avatar">${ic("pessoa", 22)}</span><div><strong>${esc(S.perfil.nome || S.perfil.usuario)}</strong><span>@${esc(S.perfil.usuario)}</span></div></div>
-        ${S.perfil.acesso_casal ? `<div class="grupo-dev"><small>Meus devocionais</small>
+        ${S.perfil.acesso_casal || S.perfil.acesso_jovens ? `<div class="grupo-dev"><small>Meus devocionais</small>
           <button class="dev-op og ${S.dev === "g" ? "on" : ""}" data-acao="dev-g"><span class="b g">${ic("folha", 18)}</span>365 dias de gratidão${S.dev === "g" ? `<span class="ok">aberto</span>` : ""}</button>
-          <button class="dev-op ${S.dev === "c" ? "on" : ""}" data-acao="dev-c"><span class="b c">${BROTO(18)}</span>365 dias para construir a dois${S.dev === "c" ? `<span class="ok">aberto</span>` : ""}</button></div>` : ""}
-        <button class="opcao" data-acao="${S.dev === "c" ? "c-nav-prog" : "nav-prog"}">Meu percurso</button>
+          ${S.perfil.acesso_casal ? `<button class="dev-op ${S.dev === "c" ? "on" : ""}" data-acao="dev-c"><span class="b c">${BROTO(18)}</span>365 dias para construir a dois${S.dev === "c" ? `<span class="ok">aberto</span>` : ""}</button>` : ""}
+          ${S.perfil.acesso_jovens ? `<button class="dev-op ${S.dev === "j" ? "on" : ""}" data-acao="dev-j"><span class="b j">${logoJ(26)}</span>${esc(MJ.menu)}${S.dev === "j" ? `<span class="ok">aberto</span>` : ""}</button>` : ""}</div>` : ""}
+        <button class="opcao" data-acao="${S.dev === "c" ? "c-nav-prog" : S.dev === "j" ? "j-nav-prog" : "nav-prog"}">Meu percurso</button>
         ${S.perfil.is_admin ? `<button class="opcao" data-acao="painel">Painel master</button>` : ""}
         <button class="opcao sair" data-acao="sair">Sair da conta</button>
         <button class="btn-texto" data-acao="menu-fechar">Fechar</button>
@@ -624,6 +672,164 @@
       ${nav("prog")}`;
   }
 
+
+  /* ============================================================
+     Devocional jovens
+     ============================================================ */
+  const inlJ = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<i>$2</i>");
+  // Mostra o texto do manuscrito exatamente como está, só com a formatação de tela.
+  function mdJ(src) {
+    const L = String(src || "").split("\n");
+    let h = "", i = 0, secao = "";
+    while (i < L.length) {
+      const l = L[i], tr = l.trim();
+      if (!tr || /^-{3,}$/.test(tr)) { i++; continue; }
+      let m;
+      if ((m = l.match(/^(#{2,3}) (.*)/))) { secao = m[2].trim(); h += `<h2 class="jv-sec${m[1].length === 3 ? " sub" : ""}">${inlJ(secao)}</h2>`; i++; continue; }
+      if (l.startsWith(">")) {
+        const q = []; while (i < L.length && L[i].startsWith(">")) { q.push(L[i].replace(/^>\s?/, "")); i++; }
+        const s = q.join(" ").trim(), v = s.match(/^“([\s\S]+)” — \*\*(.+?)\*\*$/);
+        if (v) h += `<div class="jv-verso"><p>“${inlJ(v[1])}”</p><cite>${esc(v[2])}</cite></div>`;
+        else if (/frase para guardar/i.test(secao)) h += `<div class="jv-frase"><p>${inlJ(s)}</p></div>`;
+        else if (/texto b[ií]blico/i.test(secao)) h += `<div class="jv-verso resumo"><p>${inlJ(s)}</p></div>`;
+        else h += `<blockquote class="jv-cit"><p>${inlJ(s)}</p></blockquote>`;
+        continue;
+      }
+      if (/^\d+\. /.test(l)) { h += `<ol class="jv-ol">`; while (i < L.length && /^\d+\. /.test(L[i])) { h += `<li>${inlJ(L[i].replace(/^\d+\. /, ""))}</li>`; i++; } h += `</ol>`; continue; }
+      if (/^[-*] /.test(l)) { h += `<ul class="jv-ul">`; while (i < L.length && /^[-*] /.test(L[i])) { h += `<li>${inlJ(L[i].slice(2))}</li>`; i++; } h += `</ul>`; continue; }
+      const p = []; while (i < L.length && L[i].trim() && !/^(#{2,3} |>|\d+\. |[-*] |-{3,}\s*$)/.test(L[i])) { p.push(L[i].trim()); i++; }
+      const txt = p.join(" ");
+      if (/texto b[ií]blico/i.test(secao) && txt.length < 140 && !/[.!?]$/.test(txt)) h += `<div class="jv-verso ref"><span>${ic("livro", 18, 1.8)}</span><p>${inlJ(txt)}</p></div>`;
+      else if (/texto b[ií]blico/i.test(secao)) h += `<div class="jv-verso resumo"><p>${inlJ(txt)}</p></div>`;
+      else if (/^ora[çc][ãa]o$/i.test(secao)) h += `<p class="jv-p jv-ora">${inlJ(txt)}</p>`;
+      else h += `<p class="jv-p">${inlJ(txt)}</p>`;
+    }
+    return h;
+  }
+
+  function jItem(n, c) {
+    const d = JV().dias[n - 1]; if (!d) return "";
+    const ok = c.feito(n), lib = n <= c.liberado, atual = !ok && n === c.card && lib;
+    const cls = ok ? "ok" : atual ? "now" : lib ? "" : "lock";
+    return `<button class="jv-item ${cls}" data-acao="j-abrir" data-dia="${n}"><b>${ok ? ic("check", 15, 2.6) : n}</b><span><small>Dia ${n}</small>${esc(d.t)}</span>${lib ? ic("seta", 16, 2) : ""}</button>`;
+  }
+
+  function jHome() {
+    const c = CJ(), J = JV(), [sd] = saudacao();
+    let card;
+    if (c.pre) {
+      const faltam = G.diasEntre(c.hoje, c.lanc);
+      card = `<section class="card-verde" aria-label="Lançamento">
+        <span class="deco"></span>
+        <span class="card-tag">${ic("brilho", 15)} COMEÇA EM ${G.fmtNum(c.lanc)}</span>
+        <div class="contagem"><strong>${faltam}</strong><span>${faltam === 1 ? "dia para começar" : "dias para começar"}</span></div>
+        <p>Seu acesso já está liberado. No dia do lançamento, a primeira jornada se abre aqui.</p>
+      </section>`;
+    } else {
+      const n = c.card, d = J.dias[n - 1], jr = c.jornada(n), feitoCard = c.feito(n);
+      const btn = feitoCard ? "Reler o devocional" : n === c.hojeN ? "Ler o devocional de hoje" : `Ler o Dia ${n}`;
+      card = `<section class="card-verde jv-card" aria-label="Devocional de hoje">
+        <span class="deco"></span>
+        <div class="card-topo"><span class="card-tag">${ic("brilho", 15)} DIA ${n}${n === c.hojeN ? " · HOJE" : ""}</span></div>
+        <div class="card-etapa">JORNADA ${jr.n} · ${esc(jr.nome.toUpperCase())}</div>
+        <h2 class="jv-card-tit">${esc(d.t)}</h2>
+        ${d.r ? `<cite class="card-ref">${esc(d.r)}</cite>` : ""}
+        <button class="btn-prim" data-acao="j-abrir" data-dia="${n}">${btn} ${ic("seta", 18)}</button>
+        <div class="percurso"><span>${ic("chama", 16)} ${c.seq > 1 ? `${c.seq} dias seguidos` : c.nF ? `${c.nF}º dia da caminhada` : "comece hoje"}</span><span>${c.nF} / 365</span></div>
+        ${regua(c.nF)}
+      </section>`;
+    }
+    let lista = "";
+    if (!c.pre) { const a = c.card; for (let n = Math.max(1, a - 2); n <= Math.min(365, a + 2); n++) lista += jItem(n, c); }
+    return `<header class="topo-inicio">
+        <div class="marca">${logoJ(42)}<div><small>${esc(MJ.pre)}</small><strong>${esc(MJ.nome)}</strong></div></div>
+        <button class="btn-icone" data-acao="menu" aria-label="Abrir menu">${ic("menu", 22)}</button>
+      </header>
+      <div class="rolagem">
+        <section class="saudacao">
+          <span class="kicker">${esc(G.fmtLonga(c.hoje))}</span>
+          <h1 class="titulo">${sd},<br><em>${esc((S.perfil.nome || S.perfil.usuario || "").split(" ")[0])}</em></h1>
+          ${c.pre ? "" : `<p class="aux">Jornada ${c.jornada(c.card).n} · ${esc(c.jornada(c.card).nome)}</p>`}
+        </section>
+        ${card}
+        ${lista ? `<span class="kicker" style="margin:26px 2px 10px">sua caminhada</span><div class="jv-lista">${lista}</div>
+          <button class="btn-sec largo" style="margin-top:12px" data-acao="j-nav-prog">${ic("bussola", 18)} Ver todas as jornadas</button>` : ""}
+        <section class="frase-rodape"><span class="circ">${ic("coracao", 16)}</span><p>“Guardei no coração a tua palavra para não pecar contra ti.” Salmos 119:11</p></section>
+      </div>
+      ${nav("home")}
+      ${S.menu ? telaMenu() : ""}`;
+  }
+
+  function jDev() {
+    const c = CJ(), n = S.p.dia, d = JV().dias[n - 1], jr = c.jornada(n), leitura = c.feito(n);
+    if (!d) return jHome();
+    const titulo = leitura ? `Reler · Dia ${n}` : n === c.hojeN ? "Devocional de hoje" : `Devocional do Dia ${n}`;
+    return `${cabJ(titulo)}
+      <div class="rolagem">
+        <span class="tag-dev">Jornada ${jr.n} · ${esc(jr.nome)}</span>
+        <div class="dia-cab"><span>Dia ${n}</span><strong>de 365</strong></div>
+        ${leitura ? `<p class="faixa ok">${ic("check", 17, 2.4)} Dia concluído · modo de leitura</p>` : ""}
+        <h1 class="jv-titulo">${esc(d.t)}</h1>
+        <article class="jv-dia">${mdJ(d.md)}</article>
+        ${leitura ? "" : `<button class="btn-prim largo jv-concluir" data-acao="j-concluir">${ic("check", 20, 2.4)} Concluí</button>`}
+        ${tamCtrl()}
+      </div>
+      ${nav("dev")}`;
+  }
+
+  function jProg() {
+    const c = CJ(), J = JV(), nF = c.nF;
+    const atual = c.jornada(Math.min(c.card, 365));
+    const linhas = J.jornadas.map((jr) => {
+      const total = jr.fim - jr.ini + 1;
+      let feitos = 0; for (let n = jr.ini; n <= jr.fim; n++) if (c.feito(n)) feitos++;
+      const completo = feitos === total, eAtual = jr.n === atual.n && !c.pre, futuro = jr.n > atual.n;
+      return `<button class="mes ${eAtual ? "atual" : ""} ${futuro ? "futuro" : ""}" data-acao="j-jornada" data-j="${jr.n}" aria-label="Jornada ${jr.n}, ${esc(jr.nome)}: ${feitos} de ${total} dias">
+          <span>Jornada ${jr.n}</span><span class="barra"><i style="width:${(feitos / total * 100).toFixed(1)}%"></i></span>
+          <span class="qtd ${completo ? "" : "n"}">${completo ? ic("check", 17, 2.4) : `${feitos} de ${total}`}</span>
+          <span class="chev">${ic("seta", 16, 2)}</span></button>`;
+    }).join("");
+    const feitoAgora = S.p.feitoDia;
+    const seqTxt = c.seq > 1 ? `${c.seq} dias seguidos` : c.seq === 1 ? "1 dia seguido" : nF ? "recomece hoje, sem pressa" : "comece no seu ritmo";
+    return `${cabJ("Minha caminhada")}
+      <div class="rolagem" style="padding-top:24px">
+        ${feitoAgora ? `<section class="jv-feito">${logoJ(88)}<div><strong>Dia ${feitoAgora} concluído!</strong><span>${feitoAgora < 365 ? `O Dia ${feitoAgora + 1} libera amanhã.` : "Você completou os 365 dias."}</span></div></section>` : ""}
+        <span class="kicker">um dia de cada vez</span>
+        <h1 class="titulo m">Jornada ${atual.n} · <em>${esc(atual.nome)}</em></h1>
+        <div class="prog-num" style="margin-top:18px"><strong>${nF}</strong><span>/ 365 dias</span></div>
+        ${regua(nF, true)}
+        <section class="constancia"><span class="ic">${ic("chama", 20)}</span><div><small>constância</small><strong>${seqTxt}</strong></div>${c.seq > 0 ? `<span class="mais">continue assim</span>` : ""}</section>
+        <section class="meses">
+          <div class="meses-cab"><div><span class="kicker claro">12 jornadas · 365 dias</span><h2>Sua caminhada</h2></div>${logoJ(34)}</div>
+          <div style="margin-top:14px">${linhas}</div>
+          <p>Toque em uma jornada para ver os dias e reler os que você já concluiu.</p>
+        </section>
+        <section class="lembranca"><span class="kicker">para guardar no coração</span><p>“Guardei no coração a tua palavra para não pecar contra ti.”</p><cite>Salmos 119:11</cite></section>
+      </div>
+      ${nav("prog")}`;
+  }
+
+  function jJornada() {
+    const c = CJ(), J = JV(), jr = J.jornadas.find((x) => x.n === S.p.j) || J.jornadas[0];
+    let corpo = "", blocoAtual = -1;
+    for (let n = jr.ini; n <= jr.fim; n++) {
+      const d = J.dias[n - 1];
+      if (d.b !== null && d.b !== blocoAtual) {
+        blocoAtual = d.b; const b = J.blocos[d.b];
+        corpo += `<div class="jv-bloco"><h3>${esc(b.nome)}</h3>${b.intro ? `<div class="jv-bloco-intro">${mdJ(b.intro)}</div>` : ""}</div>`;
+      }
+      corpo += jItem(n, c);
+    }
+    return `${cabJ(`Jornada ${jr.n}`)}
+      <div class="rolagem" style="padding-top:22px">
+        <span class="kicker">Dias ${jr.ini} a ${jr.fim}</span>
+        <h1 class="titulo m" style="margin:8px 0 12px"><em>${esc(jr.nome)}</em></h1>
+        ${jr.intro ? `<div class="jv-intro">${mdJ(jr.intro)}</div>` : ""}
+        <div class="jv-lista" style="margin-top:16px">${corpo}</div>
+      </div>
+      ${nav("prog")}`;
+  }
+
   /* ---------- Compartilhar ---------- */
   function conteudoShareCasal() {
     const cc = CC(), tab = S.share.tab, teste = !!S.p.teste || cc.pre;
@@ -800,10 +1006,15 @@
       case "c-mom": html = cMomento(); break;
       case "c-prog": html = cProg(); break;
       case "c-etapa": html = cEtapa(); break;
+      case "j-home": html = jHome(); break;
+      case "j-dev": html = jDev(); break;
+      case "j-prog": html = jProg(); break;
+      case "j-jornada": html = jJornada(); break;
       case "config": html = `<div class="carregando" style="padding:30px;text-align:center;line-height:1.6">Preencha o arquivo <b>js/config.js</b> com os dados do Supabase para usar o app.</div>`; break;
       default: html = `<div class="carregando">Carregando…</div>`;
     }
     raiz.classList.toggle("casal", S.dev === "c" && S.tela !== "login");
+    raiz.classList.toggle("jovem", S.dev === "j" && S.tela !== "login");
     raiz.innerHTML = `<div class="tela">${html}</div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
     if (topo) { const r = raiz.querySelector(".rolagem, .grat, .login"); if (r) r.scrollTop = 0; }
     if (S.tela === "grat" || (S.tela === "c-mom" && S.etapa2)) desenharTimer();
@@ -884,6 +1095,37 @@
       case "dev-g": S.dev = "g"; try { localStorage.setItem("g365_dev", "g"); } catch (e) {} ir("home", {}, { raiz: true }); break;
       case "dev-c": S.dev = "c"; try { localStorage.setItem("g365_dev", "c"); } catch (e) {} ir("c-home", {}, { raiz: true }); break;
       case "c-nav-home": ir("c-home", {}, { raiz: true }); break;
+      /* ---------- Jovens ---------- */
+      case "dev-j": {
+        S.menu = false;
+        try { await carregarJovens(); } catch (e) { G.toast("Não foi possível abrir agora. Verifique a internet e tente de novo."); render(); break; }
+        S.dev = "j"; try { localStorage.setItem("g365_dev", "j"); } catch (e) {} ir("j-home", {}, { raiz: true }); break;
+      }
+      case "j-nav-home": ir("j-home", {}, { raiz: true }); break;
+      case "j-nav-prog": ir("j-prog", {}, { raiz: true }); break;
+      case "j-nav-hoje": {
+        const cj = CJ();
+        if (cj.pre) G.toast(`Começa em ${G.fmtNum(cj.lanc)}.`);
+        else ir("j-dev", { dia: cj.card }, { raiz: true });
+        break;
+      }
+      case "j-abrir": {
+        const n = +el.dataset.dia, cj = CJ();
+        if (n >= 1 && n <= cj.liberado) ir("j-dev", { dia: n });
+        else G.toast(cj.pre ? `Começa em ${G.fmtNum(cj.lanc)}.` : `O Dia ${n} libera depois que você concluir os dias anteriores, um por dia.`);
+        break;
+      }
+      case "j-jornada": ir("j-jornada", { j: +el.dataset.j }); break;
+      case "j-concluir": {
+        const n = S.p.dia;
+        if (S.concJov.has(n)) { ir("j-prog", { feitoDia: n }, { raiz: true }); break; }
+        el.disabled = true;
+        const { error } = await sb.from("progresso_jovens").insert({ user_id: S.user.id, dia: n });
+        if (error && !String(error.message || "").toLowerCase().includes("duplicate")) { el.disabled = false; G.toast(G.traduzirErro(error)); break; }
+        S.concJov.set(n, G.hoje());
+        ir("j-prog", { feitoDia: n }, { raiz: true });
+        break;
+      }
       case "c-nav-prog": ir("c-prog", {}, { raiz: true }); break;
       case "c-nav-hoje": {
         const cc = CC();
@@ -954,7 +1196,7 @@
       if (criar) S.boasVindas = usuario;
       L.erro = ""; L.nome = ""; L.usuario = "";
       await carregarTudo();
-      S.pilha = []; S.tela = S.dev === "c" ? "c-home" : "home"; S.p = {};
+      S.pilha = []; S.tela = telaInicial(); S.p = {};
       render(true);
     } catch (e) {
       falha(G.traduzirErro(e));
@@ -962,7 +1204,7 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && S.user && (S.tela === "home" || S.tela === "c-home")) render();
+    if (document.visibilityState === "visible" && S.user && (S.tela === "home" || S.tela === "c-home" || S.tela === "j-home")) render();
   });
 
   /* ============================================================
@@ -975,7 +1217,7 @@
       if (data.session) {
         S.user = data.session.user;
         await carregarTudo();
-        S.tela = S.dev === "c" ? "c-home" : "home";
+        S.tela = telaInicial();
       } else {
         await carregarConfigPublica();
         S.tela = "login";

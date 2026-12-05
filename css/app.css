@@ -477,3 +477,118 @@ button[disabled] { opacity: 0.6; cursor: default; }
 .montar-op{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .montar-op button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #E3CDD1;background:#FFFCF8;color:#5A2433;font:600 14.5px var(--f-sans,inherit);cursor:pointer}
 .montar-op button.ativo{background:#8C3B4A;border-color:#8C3B4A;color:#FFF5F6}
+
+/* ============================================================
+   Devocional jovens — tema vermelho, preto e papel pontilhado
+   ============================================================ */
+.dev-op .b.j{background:#161616;padding:3px}
+.dev-op .b.j img{width:26px;height:26px;display:block}
+.logo-j{display:block;flex:none;object-fit:contain}
+.app.jovem{--jv-red:#D62B34;--jv-red2:#B81F28;--jv-green:#2E9E4F;--jv-ink:#161616;--jv-paper:#F2EFEA;
+  font-family:"Montserrat",var(--f-sans);
+  background-color:var(--jv-paper);
+  background-image:radial-gradient(rgba(0,0,0,.13) 1px,transparent 1.4px),radial-gradient(rgba(0,0,0,.07) 1.5px,transparent 2px);
+  background-size:23px 29px,61px 47px;background-position:0 0,11px 17px}
+.app.jovem .topo-inicio{background:var(--jv-ink);padding-bottom:14px}
+.app.jovem .topo-inicio .btn-icone{color:#fff}
+.app.jovem .marca small{color:#A9A9A9}
+.app.jovem .marca strong{font-family:"Montserrat",var(--f-sans);font-weight:800;font-size:16px;letter-spacing:.3px;color:#fff;text-transform:uppercase}
+.app.jovem .cab{background:var(--jv-ink);color:#fff;border-bottom:0}
+.app.jovem .cab .btn-icone{color:#fff}
+.app.jovem .kicker,.app.jovem .rotulo{color:var(--jv-red)}
+.app.jovem .kicker.claro{color:#F3B7BB}
+.app.jovem .titulo{font-family:"Montserrat",var(--f-sans);font-weight:800;color:var(--jv-ink);letter-spacing:-.5px}
+.app.jovem .titulo em{font-family:"Kaushan Script",cursive;font-style:normal;font-weight:400;color:var(--jv-red);letter-spacing:0}
+.app.jovem .aux{color:#4a4744}
+.app.jovem .card-verde{background:var(--jv-red);box-shadow:0 18px 36px rgba(214,43,52,.25)}
+.app.jovem .card-verde .deco{display:none}
+.app.jovem .card-tag,.app.jovem .card-etapa{color:#fff;opacity:.92}
+.app.jovem .card-ref{color:#FFE3E4}
+.app.jovem .percurso{color:#FFE3E4}
+.app.jovem .contagem span,.app.jovem .card-verde p{color:#FFE3E4}
+.app.jovem .card-verde .btn-prim{background:#fff;color:var(--jv-red)}
+.app.jovem .regua .bolha{background:var(--jv-ink);color:#fff}
+.app.jovem .regua .trilho{background:rgba(255,255,255,.25)}
+.app.jovem .regua .trilho i{background:#fff}
+.app.jovem .regua.clara .bolha{background:var(--jv-red)}
+.app.jovem .regua.clara .trilho{background:#E2DCD4}
+.app.jovem .regua.clara .trilho i{background:var(--jv-red)}
+.jv-card-tit{margin:10px 0 0;font-family:"Montserrat",var(--f-sans);font-size:calc(23px * var(--k));font-weight:800;line-height:1.25;color:#fff}
+.app.jovem .btn-prim{background:var(--jv-red);color:#fff;box-shadow:0 10px 22px rgba(214,43,52,.25)}
+.app.jovem .btn-sec{color:var(--jv-ink);border-color:#CFC7BD;background:#fff}
+.app.jovem .nav{background:#fff}
+.app.jovem .nav button.ativo{color:var(--jv-red)}
+.app.jovem .nav button.ativo svg{stroke:var(--jv-red)}
+.app.jovem .tag-dev{background:var(--jv-ink);color:#fff}
+.app.jovem .dia-cab span{font-family:"Kaushan Script",cursive;color:var(--jv-red);font-size:30px}
+.app.jovem .dia-cab strong{color:#8a8580}
+.app.jovem .faixa.ok{background:#E3F2E8;color:#1F6E37}
+.app.jovem .frase-rodape .circ{border-color:#E9B3B6;color:var(--jv-red)}
+.app.jovem .frase-rodape p{font-family:"Montserrat",var(--f-sans);font-style:normal;font-weight:600;color:#3a3734}
+.app.jovem .prog-num strong{font-family:"Montserrat",var(--f-sans);font-weight:800;color:var(--jv-ink)}
+.app.jovem .constancia{background:#fff;border-color:#E2DCD4}
+.app.jovem .constancia .ic{background:#FBE1E2;color:var(--jv-red)}
+.app.jovem .constancia small{color:#8a8580}
+.app.jovem .constancia strong{color:var(--jv-ink)}
+.app.jovem .constancia .mais{color:var(--jv-red)}
+.app.jovem .meses{background:var(--jv-ink)}
+.app.jovem .meses-cab h2{font-family:"Kaushan Script",cursive;font-size:24px}
+.app.jovem .mes{color:#fff}
+.app.jovem .mes .barra i{background:var(--jv-red)}
+.app.jovem .mes .qtd{color:#7BD69A}
+.app.jovem .mes .qtd.n{color:#ddd}
+.app.jovem .mes .chev{color:var(--jv-red)}
+.app.jovem .meses p{color:#bdbdbd}
+.app.jovem .lembranca{border-left-color:var(--jv-red);background:#fff}
+.app.jovem .lembranca cite{color:var(--jv-red)}
+.app.jovem .tam-ctrl button{border-color:#CFC7BD;color:var(--jv-ink);background:#fff}
+/* leitura do dia */
+.jv-titulo{margin:4px 0 6px;font-family:"Montserrat",var(--f-sans);font-size:calc(26px * var(--k));font-weight:800;line-height:1.25;color:#161616}
+.jv-dia{padding-bottom:6px}
+.jv-sec{margin:28px 0 10px;font-family:"Kaushan Script",cursive;font-weight:400;font-size:calc(26px * var(--k));line-height:1.2;color:#D62B34}
+.jv-sec.sub{font-size:calc(23px * var(--k));color:#161616}
+.jv-p{margin:0 0 14px;color:#2a2826;font-size:calc(17px * var(--k));line-height:1.75}
+.jv-p b{color:#161616}
+.jv-ora{padding:16px 18px;border-radius:16px;background:#fff;border-left:4px solid #D62B34;font-style:italic}
+.jv-verso{margin:4px 0 14px;padding:18px 18px 16px;border-radius:18px;background:#161616;color:#fff;border-left:6px solid #D62B34;box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.jv-verso p{margin:0;font-size:calc(18px * var(--k));line-height:1.55;font-weight:700}
+.jv-verso cite{display:block;margin-top:10px;color:#F3B7BB;font-style:normal;font-size:14px;font-weight:700;letter-spacing:.5px}
+.jv-verso.resumo p{font-weight:500;font-size:calc(17px * var(--k))}
+.jv-verso.resumo b{color:#F3B7BB}
+.jv-verso.ref{display:flex;align-items:center;gap:12px}
+.jv-verso.ref span{color:#D62B34;flex:none}
+.jv-verso.ref p{font-size:calc(17px * var(--k))}
+.jv-cit{margin:4px 0 14px;padding:4px 0 4px 16px;border-left:4px solid #D62B34}
+.jv-cit p{margin:0;color:#2a2826;font-size:calc(17px * var(--k));line-height:1.7}
+.jv-frase{margin:4px 0 14px;padding:20px;border-radius:18px;background:#D62B34;color:#fff}
+.jv-frase p{margin:0;font-size:calc(19px * var(--k));line-height:1.5;font-weight:700}
+.jv-frase b{color:#fff}
+.jv-ol{list-style:none;counter-reset:q;margin:4px 0 14px;padding:0}
+.jv-ol li{counter-increment:q;position:relative;margin-bottom:10px;padding:14px 16px 14px 54px;border-radius:14px;background:#fff;color:#2a2826;font-size:calc(16px * var(--k));line-height:1.6}
+.jv-ol li::before{content:counter(q);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:#D62B34;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.jv-ul{margin:0 0 14px;padding-left:22px}
+.jv-ul li{margin-bottom:6px;color:#2a2826;font-size:calc(17px * var(--k));line-height:1.65}
+.jv-ul li::marker{color:#D62B34}
+.jv-concluir{margin-top:26px;min-height:60px;font-size:18px;font-weight:800}
+/* listas de dias e jornadas */
+.jv-lista{display:flex;flex-direction:column;gap:8px}
+.jv-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:15px;background:#fff;text-align:left;color:#161616;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.jv-item b{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#EDE8E1;color:#6b6763;font-size:13px}
+.jv-item span{flex:1;font-size:15px;font-weight:600;line-height:1.3}
+.jv-item small{display:block;color:#8a8580;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:2px}
+.jv-item svg{color:#D62B34;flex:none}
+.jv-item.ok b{background:#2E9E4F;color:#fff}
+.jv-item.now{box-shadow:0 0 0 2px #D62B34}
+.jv-item.now b{background:#D62B34;color:#fff}
+.jv-item.lock{opacity:.5}
+.jv-bloco{margin:18px 2px 4px}
+.jv-bloco h3{margin:0;font-family:"Kaushan Script",cursive;font-weight:400;font-size:22px;color:#D62B34}
+.jv-bloco-intro .jv-p,.jv-intro .jv-p{font-size:calc(15px * var(--k));line-height:1.65;color:#4a4744}
+.jv-bloco-intro .jv-cit p,.jv-intro .jv-cit p{font-size:calc(15px * var(--k))}
+.jv-intro{padding:16px 16px 4px;border-radius:16px;background:#fff}
+.jv-feito{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding:16px;border-radius:20px;background:#161616;color:#fff}
+.jv-feito strong{display:block;font-size:20px;font-weight:800;color:#fff}
+.jv-feito span{display:block;margin-top:4px;color:#F3B7BB;font-size:14px}
+.app.jovem .mes{grid-template-columns:92px 1fr 64px 16px}
+.app.jovem .mes > span:first-child{white-space:nowrap}
+.app.jovem .lembranca p{font-family:"Montserrat",var(--f-sans);font-style:normal;font-weight:700;color:#161616}
