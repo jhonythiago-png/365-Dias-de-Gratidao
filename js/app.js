@@ -26,6 +26,8 @@
 
   /* ---------- Devocional jovens: nome e logo provisórios (trocar só aqui) ---------- */
   const MJ = { pre: "devocional", nome: "jovens", menu: "Devocional jovens" };
+  let jvClaro = false;
+  try { jvClaro = localStorage.getItem("g365_jv_tema") === "claro"; } catch (e) {}
   const logoJ = (t = 40, cls = "") => `<img class="logo-j ${cls}" src="img/jovens/coracao.svg" width="${t}" height="${t}" alt="">`;
   const JV = () => window.JOVENS || { dias: [], jornadas: [], blocos: [] };
   let jovensPromessa = null;
@@ -180,6 +182,8 @@
   const BROTO = (t = 18) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 15c0-4-3-6.5-7.5-6.5 0 4.2 3 6.5 7.5 6.5z"/><path d="M12 12c0-4.6 3.4-7.5 8-7.5 0 4.8-3.4 7.5-8 7.5z"/><path d="M8.5 21h7"/></svg>`;
   const seloC = (cls = "") => `<span class="selo ${cls}">${BROTO(cls === "p" ? 17 : 21)}</span>`;
   const cabC = (titulo) => `<header class="cab"><button class="btn-icone" data-acao="voltar" aria-label="Voltar">${ic("voltar", 22)}</button><strong>${esc(titulo)}</strong>${seloC("p")}</header>`;
+  const SOL = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>`;
+  const LUA = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg>`;
   const cabJ = (titulo) => `<header class="cab"><button class="btn-icone" data-acao="voltar" aria-label="Voltar">${ic("voltar", 22)}</button><strong>${esc(titulo)}</strong>${logoJ(32)}</header>`;
   const regua = (nF, clara) => {
     const pct = nF / 365 * 100;
@@ -743,7 +747,10 @@
     if (!c.pre) { const a = c.card; for (let n = Math.max(1, a - 2); n <= Math.min(365, a + 2); n++) lista += jItem(n, c); }
     return `<header class="topo-inicio">
         <div class="marca">${logoJ(42)}<div><small>${esc(MJ.pre)}</small><strong>${esc(MJ.nome)}</strong></div></div>
-        <button class="btn-icone" data-acao="menu" aria-label="Abrir menu">${ic("menu", 22)}</button>
+        <div class="jv-acoes-topo">
+          <button class="btn-icone" data-acao="j-tema" aria-label="${jvClaro ? "Usar tema escuro" : "Usar tema claro"}">${jvClaro ? LUA : SOL}</button>
+          <button class="btn-icone" data-acao="menu" aria-label="Abrir menu">${ic("menu", 22)}</button>
+        </div>
       </header>
       <div class="rolagem">
         <section class="saudacao">
@@ -1015,6 +1022,8 @@
     }
     raiz.classList.toggle("casal", S.dev === "c" && S.tela !== "login");
     raiz.classList.toggle("jovem", S.dev === "j" && S.tela !== "login");
+    raiz.classList.toggle("jv-claro", S.dev === "j" && S.tela !== "login" && jvClaro);
+    try { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", S.dev === "j" && S.tela !== "login" ? (jvClaro ? "#FAF8F5" : "#111214") : "#FAF8F2"); } catch (e) {}
     raiz.innerHTML = `<div class="tela">${html}</div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
     if (topo) { const r = raiz.querySelector(".rolagem, .grat, .login"); if (r) r.scrollTop = 0; }
     if (S.tela === "grat" || (S.tela === "c-mom" && S.etapa2)) desenharTimer();
@@ -1102,6 +1111,7 @@
         S.dev = "j"; try { localStorage.setItem("g365_dev", "j"); } catch (e) {} ir("j-home", {}, { raiz: true }); break;
       }
       case "j-nav-home": ir("j-home", {}, { raiz: true }); break;
+      case "j-tema": jvClaro = !jvClaro; try { localStorage.setItem("g365_jv_tema", jvClaro ? "claro" : "escuro"); } catch (e) {} render(); break;
       case "j-nav-prog": ir("j-prog", {}, { raiz: true }); break;
       case "j-nav-hoje": {
         const cj = CJ();
