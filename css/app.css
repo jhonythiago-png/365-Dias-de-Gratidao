@@ -608,3 +608,13 @@ button[disabled] { opacity: 0.6; cursor: default; }
 .jv-feito{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding:16px;border-radius:20px;background:var(--jsurf);border:1px solid var(--jline)}
 .jv-feito strong{display:block;font-size:20px;font-weight:800;color:var(--jtx)}
 .jv-feito span{display:block;margin-top:4px;color:var(--jack);font-size:14px}
+.app.jovem .fase{color:var(--jack)}
+.app.jovem .arvore-btn{background:var(--jsurf);border-color:var(--jline)}
+.app.jovem .concluido-msg{color:var(--jok)}
+.app.jovem .mes.futuro{opacity:.45}
+.app.jovem .item-dia{background:var(--jsurf);border-color:var(--jline);color:var(--jtx)}
+.app.jovem .item-dia .num{background:var(--jsoft);color:var(--jac)}
+.app.jovem .item-dia .num b{font-family:"Montserrat",var(--f-sans);font-weight:800}
+.app.jovem .item-dia .tx strong{color:var(--jtx)}
+.app.jovem .item-dia .tx span{color:var(--jmut)}
+.app.jovem .jv-chev{color:var(--jac);display:flex}
