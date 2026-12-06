@@ -629,3 +629,4 @@ button[disabled] { opacity: 0.6; cursor: default; }
 .logo-j{border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(255,190,40,.35)}
 .arvore-btn .logo-j,.jv-selo .logo-j{border-radius:18px}
 .app.jovem .marca strong{text-transform:none;font-size:18px;letter-spacing:.2px}
+.jv-sub{display:block;margin-top:1px;font-family:"Kaushan Script",cursive;font-style:normal;font-size:14px;line-height:1.15;color:var(--jac)}

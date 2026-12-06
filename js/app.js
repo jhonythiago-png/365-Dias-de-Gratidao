@@ -746,7 +746,7 @@
     let lista = "";
     if (!c.pre) { const a = c.card; for (let n = Math.max(1, a - 2); n <= Math.min(365, a + 2); n++) lista += jItem(n, c); }
     return `<header class="topo-inicio">
-        <div class="marca">${logoJ(42)}<div><small>${esc(MJ.pre)}</small><strong>${esc(MJ.nome)}</strong></div></div>
+        <div class="marca">${logoJ(44)}<div><small>${esc(MJ.pre)}</small><strong>${esc(MJ.nome)}</strong><em class="jv-sub">${esc(MJ.sub)}</em></div></div>
         <div class="jv-acoes-topo">
           <button class="btn-icone" data-acao="j-tema" aria-label="${jvClaro ? "Usar tema escuro" : "Usar tema claro"}">${jvClaro ? LUA : SOL}</button>
           <button class="btn-icone" data-acao="menu" aria-label="Abrir menu">${ic("menu", 22)}</button>
@@ -756,7 +756,6 @@
         <section class="saudacao">
           <span class="kicker">${esc(G.fmtLonga(c.hoje))}</span>
           <h1 class="titulo">${sd},<br><em>${esc((S.perfil.nome || S.perfil.usuario || "").split(" ")[0])}</em></h1>
-          <p class="aux">${esc(MJ.sub)}</p>
         </section>
         ${card}
         ${lista ? `<span class="kicker" style="margin:26px 2px 10px">sua caminhada</span><div class="jv-lista">${lista}</div>
