@@ -618,3 +618,11 @@ button[disabled] { opacity: 0.6; cursor: default; }
 .app.jovem .item-dia .tx strong{color:var(--jtx)}
 .app.jovem .item-dia .tx span{color:var(--jmut)}
 .app.jovem .jv-chev{color:var(--jac);display:flex}
+.jv-bloco-tit{margin:14px 2px 0;font-family:"Kaushan Script",cursive;font-weight:400;font-size:21px;line-height:1.25;color:var(--jac)}
+.jv-bloco-tit:first-child{margin-top:0}
+.app.jovem .item-dia.ok .num{background:var(--joksoft);color:var(--jok)}
+.app.jovem .item-dia.agora{border:2px solid var(--jac)}
+.app.jovem .item-dia.agora .num{background:var(--jac);color:#fff}
+.app.jovem .item-dia.bloq{opacity:.6}
+.app.jovem .item-dia.bloq .num{background:var(--jsurf2);color:var(--jmut)}
+.app.jovem .item-dia.bloq .jv-chev{color:var(--jmut)}

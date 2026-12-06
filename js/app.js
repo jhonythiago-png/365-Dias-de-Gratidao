@@ -792,10 +792,10 @@
       const total = jr.fim - jr.ini + 1;
       let feitos = 0; for (let n = jr.ini; n <= jr.fim; n++) if (c.feito(n)) feitos++;
       const tem = feitos > 0, completo = feitos === total, eAtual = jr.n === atual.n && !c.pre, futuro = jr.n > atual.n;
-      return `<button class="mes ${eAtual ? "atual" : ""} ${futuro ? "futuro" : ""} ${tem ? "" : "sem"}" ${tem ? `data-acao="j-jornada" data-j="${jr.n}"` : 'tabindex="-1"'} aria-label="Jornada ${jr.n}, ${esc(jr.nome)}: ${feitos} de ${total} dias">
+      return `<button class="mes ${eAtual ? "atual" : ""} ${futuro ? "futuro" : ""}" data-acao="j-jornada" data-j="${jr.n}" aria-label="Jornada ${jr.n}, ${esc(jr.nome)}: ${feitos} de ${total} dias">
           <span>Jornada ${jr.n}</span><span class="barra"><i style="width:${(feitos / total * 100).toFixed(1)}%"></i></span>
           <span class="qtd ${completo ? "" : "n"}">${completo ? ic("check", 17, 2.4) : `${feitos} de ${total}`}</span>
-          <span class="chev" style="opacity:${tem ? 1 : 0}">${ic("seta", 16, 2)}</span></button>`;
+          <span class="chev">${ic("seta", 16, 2)}</span></button>`;
     }).join("");
     const feitoAgora = S.p.feitoDia;
     return `${cabJ("Meu percurso")}
@@ -815,7 +815,7 @@
         <section class="meses">
           <div class="meses-cab"><div><span class="kicker claro">12 jornadas · 365 dias</span><h2>Sua caminhada</h2></div>${logoJ(30)}</div>
           <div style="margin-top:14px">${linhas}</div>
-          <p>Toque em uma jornada para reler os dias concluídos.</p>
+          <p>Toque em uma jornada para ver os temas de todos os dias e reler os que você já concluiu.</p>
         </section>
         <section class="lembranca"><span class="kicker">uma lembrança para levar</span><p>“Guardei no coração a tua palavra para não pecar contra ti.”</p><cite>Salmos 119:11</cite></section>
       </div>
@@ -824,16 +824,25 @@
 
   function jJornada() {
     const c = CJ(), J = JV(), jr = J.jornadas.find((x) => x.n === S.p.j) || J.jornadas[0];
-    const dias = []; for (let n = jr.ini; n <= jr.fim; n++) if (c.feito(n) && J.dias[n - 1]) dias.push(n);
+    let feitos = 0, corpo = "", blocoAtual = -1;
+    const cad = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+    for (let n = jr.ini; n <= jr.fim; n++) {
+      const d = J.dias[n - 1]; if (!d) continue;
+      if (d.b !== null && d.b !== blocoAtual) { blocoAtual = d.b; corpo += `<h3 class="jv-bloco-tit">${esc(J.blocos[d.b].nome)}</h3>`; }
+      const ok = c.feito(n), lib = !c.pre && n <= c.liberado, atual = lib && !ok && n === c.card;
+      if (ok) feitos++;
+      const est = ok ? "concluído · toque para reler" : atual ? "liberado · leia hoje" : lib ? "liberado" : "em breve";
+      corpo += `<button class="item-dia ${ok ? "ok" : atual ? "agora" : lib ? "" : "bloq"}" data-acao="j-abrir" data-dia="${n}" aria-label="Dia ${n}, ${esc(d.t)}: ${est}">
+            <span class="num"><small>DIA</small><b>${n}</b></span>
+            <span class="tx"><strong>${esc(d.t)}</strong><span>${d.r ? esc(d.r) + " · " : ""}${est}</span></span>
+            <span class="jv-chev">${lib ? ic("seta", 18, 2) : cad}</span></button>`;
+    }
+    const total = jr.fim - jr.ini + 1;
     return `${cabJ(`Jornada ${jr.n}`)}
       <div class="rolagem" style="padding-top:24px">
-        <span class="kicker">dias concluídos</span>
-        <h1 class="titulo m" style="margin-bottom:18px">Reler · <em>${esc(jr.nome)}</em></h1>
-        ${dias.length ? "" : `<p class="aux">Os dias que você concluir vão aparecer aqui.</p>`}
-        <div class="lista-dias">${dias.map((n) => { const d = J.dias[n - 1]; return `<button class="item-dia" data-acao="j-abrir" data-dia="${n}">
-            <span class="num"><small>DIA</small><b>${n}</b></span>
-            <span class="tx"><strong>${esc(d.r || d.t)}</strong><span>${esc(d.t)}</span></span>
-            <span class="jv-chev">${ic("seta", 18, 2)}</span></button>`; }).join("")}</div>
+        <span class="kicker">dias ${jr.ini} a ${jr.fim} · ${feitos} de ${total} concluídos</span>
+        <h1 class="titulo m" style="margin-bottom:18px"><em>${esc(jr.nome)}</em></h1>
+        <div class="lista-dias">${corpo}</div>
       </div>
       ${nav("prog")}`;
   }
