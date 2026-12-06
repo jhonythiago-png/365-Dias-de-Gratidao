@@ -25,10 +25,10 @@
   const telaInicial = () => (S.dev === "c" ? "c-home" : S.dev === "j" ? "j-home" : "home");
 
   /* ---------- Devocional jovens: nome e logo provisórios (trocar só aqui) ---------- */
-  const MJ = { pre: "devocional", nome: "jovens", menu: "Devocional jovens" };
+  const MJ = { pre: "devocional diário", nome: "Daily Pulse", menu: "Daily Pulse", sub: "A Palavra que dá vida" };
   let jvClaro = false;
   try { jvClaro = localStorage.getItem("g365_jv_tema") === "claro"; } catch (e) {}
-  const logoJ = (t = 40, cls = "") => `<img class="logo-j ${cls}" src="img/jovens/coracao.svg" width="${t}" height="${t}" alt="">`;
+  const logoJ = (t = 40, cls = "") => `<img class="logo-j ${cls}" src="img/jovens/${t <= 60 ? "logo-mini" : "logo-256"}.jpg" width="${t}" height="${t}" alt="">`;
   const JV = () => window.JOVENS || { dias: [], jornadas: [], blocos: [] };
   let jovensPromessa = null;
   function carregarJovens() {
@@ -756,7 +756,7 @@
         <section class="saudacao">
           <span class="kicker">${esc(G.fmtLonga(c.hoje))}</span>
           <h1 class="titulo">${sd},<br><em>${esc((S.perfil.nome || S.perfil.usuario || "").split(" ")[0])}</em></h1>
-          ${c.pre ? "" : `<p class="aux">Jornada ${c.jornada(c.card).n} · ${esc(c.jornada(c.card).nome)}</p>`}
+          <p class="aux">${esc(MJ.sub)}</p>
         </section>
         ${card}
         ${lista ? `<span class="kicker" style="margin:26px 2px 10px">sua caminhada</span><div class="jv-lista">${lista}</div>

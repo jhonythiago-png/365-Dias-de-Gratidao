@@ -626,3 +626,6 @@ button[disabled] { opacity: 0.6; cursor: default; }
 .app.jovem .item-dia.bloq{opacity:.6}
 .app.jovem .item-dia.bloq .num{background:var(--jsurf2);color:var(--jmut)}
 .app.jovem .item-dia.bloq .jv-chev{color:var(--jmut)}
+.logo-j{border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(255,190,40,.35)}
+.arvore-btn .logo-j,.jv-selo .logo-j{border-radius:18px}
+.app.jovem .marca strong{text-transform:none;font-size:18px;letter-spacing:.2px}

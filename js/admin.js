@@ -84,7 +84,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="busca" id="busca" type="search" placeholder="Nome ou usuário" value="${esc(S.busca)}" aria-label="Buscar participante"><button class="btn-borda" data-acao="exportar">Exportar lista</button></div>
       </div>
       <div class="tabela-wrap"><table class="tabela">
-        <thead><tr><th>Participante</th><th>Cadastro</th><th>Início (Dia 1)</th><th>Progresso</th><th>Próximo dia</th><th>Último acesso</th><th>Situação</th><th>Casais</th><th>Jovens</th><th>Ações</th></tr></thead>
+        <thead><tr><th>Participante</th><th>Cadastro</th><th>Início (Dia 1)</th><th>Progresso</th><th>Próximo dia</th><th>Último acesso</th><th>Situação</th><th>Casais</th><th>Daily Pulse</th><th>Ações</th></tr></thead>
         <tbody>${vis.length ? vis.map((r) => `<tr>
           <td><strong>${esc(r.nome)}</strong><small>@${esc(r.usuario)}</small></td>
           <td>${r.cad}</td><td>${esc(r.inicio)}</td>
@@ -92,7 +92,7 @@
           <td>${esc(r.prox)}</td><td>${esc(r.acesso)}</td>
           <td><span class="etiqueta ${r.cls}">${esc(r.status)}</span></td>
           <td><div style="display:flex;align-items:center;gap:10px;white-space:nowrap"><button class="switch" role="switch" aria-checked="${r.casal ? "true" : "false"}" aria-label="Acesso ao devocional de casais de ${esc(r.nome)}" data-acao="casal" data-id="${r.id}"></button><small style="display:inline">${r.casal ? `${r.feitosCasal}/365` : "sem acesso"}</small></div></td>
-          <td><div style="display:flex;align-items:center;gap:10px;white-space:nowrap"><button class="switch" role="switch" aria-checked="${r.jovens ? "true" : "false"}" aria-label="Acesso ao devocional jovens de ${esc(r.nome)}" data-acao="jovens" data-id="${r.id}"></button><small style="display:inline">${r.jovens ? `${r.feitosJovens}/365` : "sem acesso"}</small></div></td>
+          <td><div style="display:flex;align-items:center;gap:10px;white-space:nowrap"><button class="switch" role="switch" aria-checked="${r.jovens ? "true" : "false"}" aria-label="Acesso ao Daily Pulse de ${esc(r.nome)}" data-acao="jovens" data-id="${r.id}"></button><small style="display:inline">${r.jovens ? `${r.feitosJovens}/365` : "sem acesso"}</small></div></td>
           <td><button class="btn-borda" style="min-height:40px;white-space:nowrap" data-acao="reset" data-id="${r.id}">Redefinir senha</button></td>
         </tr>`).join("") : `<tr><td colspan="10" style="color:var(--suave)">Nenhum participante encontrado.</td></tr>`}</tbody>
       </table></div>
@@ -110,7 +110,7 @@
         ${chave("cfg-cadastro", "Cadastro aberto", "Desligue para impedir novos cadastros.", c.cadastro_aberto)}
         ${chave("cfg-exemplo", "Mostrar dia de exemplo", "Exibido apenas antes do lançamento.", c.mostrar_exemplo)}
         <label class="campo">Início do devocional de casais<input type="date" id="cfg-casal" value="${esc(c.casal_lancamento || "")}"><span>Deixe em branco para liberar a partir de agora. Com uma data futura, quem tem acesso vê a contagem e o dia de teste até essa data. Cada casal começa quando quiser.</span></label>
-        <label class="campo">Início do devocional jovens<input type="date" id="cfg-jovens" value="${esc(c.jovens_lancamento || "")}"><span>Deixe em branco para liberar a partir de agora. Com uma data futura, quem tem acesso vê a contagem até essa data (você, como administrador, já consegue testar). Cada pessoa começa quando quiser.</span></label>
+        <label class="campo">Início do Daily Pulse<input type="date" id="cfg-jovens" value="${esc(c.jovens_lancamento || "")}"><span>Deixe em branco para liberar a partir de agora. Com uma data futura, quem tem acesso vê a contagem até essa data (você, como administrador, já consegue testar). Cada pessoa começa quando quiser.</span></label>
         <label class="campo">WhatsApp para pedidos de senha<input type="tel" id="cfg-whats" inputmode="tel" value="${esc(formatarWhats(c.whatsapp_suporte))}" placeholder="(44) 98437-3004"><span>Quem tocar em "Esqueci minha senha" no login abre uma conversa com este número.</span></label>
       </section>
       <section class="cartao p-form"><span class="kicker">Link e convite</span>
@@ -224,7 +224,7 @@
     }
     else if (a === "exportar") {
       const L = linhas();
-      const linhasCsv = [["Nome", "Usuário", "Cadastro", "Início", "Dias concluídos", "Percentual", "Próximo dia", "Último acesso", "Situação", "Casais", "Dias (casais)", "Jovens", "Dias (jovens)"]]
+      const linhasCsv = [["Nome", "Usuário", "Cadastro", "Início", "Dias concluídos", "Percentual", "Próximo dia", "Último acesso", "Situação", "Casais", "Dias (casais)", "Daily Pulse", "Dias (Daily Pulse)"]]
         .concat(L.map((r) => [r.nome, r.usuario, r.cad, r.inicio, r.feitos, r.pct, r.prox, r.acesso, r.status, r.casal ? "Liberado" : "Sem acesso", r.casal ? r.feitosCasal : "", r.jovens ? "Liberado" : "Sem acesso", r.jovens ? r.feitosJovens : ""]));
       const csv = "\uFEFF" + linhasCsv.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
       G.baixar(new Blob([csv], { type: "text/csv;charset=utf-8" }), `participantes-${G.fmtNum(G.hoje()).replace(/\//g, "-")}.csv`);
@@ -247,7 +247,7 @@
       el.disabled = false;
       if (error) return G.toast(G.traduzirErro(error));
       p.acesso_jovens = novo; render();
-      G.toast(novo ? `Devocional jovens liberado para ${p.nome}.` : `Acesso ao devocional jovens retirado de ${p.nome}.`);
+      G.toast(novo ? `Daily Pulse liberado para ${p.nome}.` : `Acesso ao Daily Pulse retirado de ${p.nome}.`);
     }
     else if (a === "reset") { S.reset = el.dataset.id; S.erro = ""; render(); setTimeout(() => { const i = G.$("#nova-senha"); if (i) i.focus(); }, 50); }
     else if (a === "reset-cancelar") { S.reset = null; S.erro = ""; render(); }
