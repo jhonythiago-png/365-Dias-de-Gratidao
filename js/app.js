@@ -841,6 +841,7 @@
       <div class="rolagem" style="padding-top:24px">
         <span class="kicker">dias ${jr.ini} a ${jr.fim} · ${feitos} de ${total} concluídos</span>
         <h1 class="titulo m" style="margin-bottom:18px"><em>${esc(jr.nome)}</em></h1>
+        ${jr.pergunta ? `<div class="jv-pergunta"><small>pergunta central</small><p>${esc(jr.pergunta)}</p></div>` : ""}
         <div class="lista-dias">${corpo}</div>
       </div>
       ${nav("prog")}`;
