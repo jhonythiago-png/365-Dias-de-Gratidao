@@ -393,17 +393,9 @@
     return `${cab(leitura ? "Reler · Dia de teste" : "Dia de teste")}
       <div class="rolagem">
         ${leitura ? `<p class="faixa ok">${ic("check", 17, 2.4)} Dia concluído · modo de leitura</p>` : `<p class="faixa ouro">${ic("brilho", 16)} Dia de teste, só para você conhecer. A partir de ${G.fmtNum(c.lanc)}, cada dia concluído fica salvo no seu percurso.</p>`}
-        <div style="margin-bottom:16px"><span style="display:block;font-family:var(--f-serif);font-size:26px;color:#2D473A">Dia 1</span><span class="dia-titulo">${esc(EX.titulo)}</span></div>
-        <section class="bloco-verso"><span class="rotulo">Versículo</span><div class="aspas-g">“</div><p>${esc(EX.v)}</p>
-          <div class="verso-rodape"><cite>— ${esc(EX.ref)}</cite><button class="btn-pilula" data-acao="compartilhar" data-tab="v" aria-label="Compartilhar versículo">${ic("enviar", 16)} Compartilhar</button></div></section>
-        <section class="secao"><span class="rotulo">Verdade prática</span><h2 class="verdade">${esc(EX.verdade)}</h2></section>
-        <section class="secao"><span class="rotulo">Reflexão</span>${EX.reflexao.map((t) => `<p class="leitura">${esc(t)}</p>`).join("")}</section>
-        <section class="caixa-exemplo"><span class="ic">${ic("coracao", 18)}</span><div><span class="rotulo">Exemplo para auxiliar</span>
-          <p>${esc(EX.exemploIntro)}</p><ul>${EX.exemploLista.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p>${esc(EX.exemploFim)}</p></div></section>
-        <section class="secao sem-linha"><span class="rotulo">Colocando em prática</span>
-          <p class="leitura">${esc(EX.praticaIntro)}</p>
-          <blockquote class="oracao-destaque">“${esc(EX.praticaOracao)}”</blockquote>
-          <p class="leitura">${esc(EX.praticaFim)}</p></section>
+        <div class="dia-cab"><span>Dia de teste</span><strong>antes do Dia 1</strong></div>
+        <h1 class="gd-titulo">${esc(EX.t)}</h1>
+        <article class="gd-dia">${diaGratidao(EX).replace('data-acao="compartilhar"', 'data-acao="compartilhar" data-tab="v"')}</article>
         ${leitura ? "" : `<button class="btn-prim largo gd-concluir" data-acao="concluir-teste">${ic("check", 20, 2.4)} Concluí o dia de teste</button>`}
         <button class="btn-sec" style="margin-top:10px" data-acao="compartilhar" data-tab="v">${ic("enviar", 18)} Compartilhar no Instagram ou WhatsApp</button>
         ${tamCtrl()}
@@ -903,10 +895,8 @@
       sub: "365 dias. Um versículo por dia. Alguns minutos na presença de Deus.",
       rodape: `COMEÇAMOS EM ${G.fmtExtenso(c.lanc).toUpperCase()}. VOCÊ VEM CONOSCO?`, link,
       msg: (S.config.convite_msg || "").trim() + "\n\n👉 " + link, arquivo: "convite-365-dias-de-gratidao.png" };
-    if (tab === "t" && c.pre) return { topo: `${prefixo} · VERDADE PRÁTICA`, texto: d.verdade, rodape: d.ref.toUpperCase(), link,
-      msg: `${d.verdade} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: "gratidao-exemplo.png" };
     if (tab === "t") return { topo: `${prefixo} · FRASE PARA GUARDAR`, texto: `“${d.frase}”`, sub: d.t, rodape: d.ref.toUpperCase(), link,
-      msg: `“${d.frase}”\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-dia-${n}.png` };
+      msg: `“${d.frase}”\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-${c.pre ? "exemplo" : "dia-" + n}.png` };
     if (tab === "a") return { topo: "MINHA ÁRVORE DA GRATIDÃO", texto: `${c.nF} ${c.nF === 1 ? "folha" : "folhas"} · ${G.faseArvore(c.nF).toLowerCase()}`,
       rodape: `${c.nF} DE 365 DIAS DE GRATIDÃO`, arvoreN: c.nF, link,
       msg: `Minha árvore da gratidão já tem ${c.nF} ${c.nF === 1 ? "folha" : "folhas"}. 🌿\n\n365 dias de gratidão: ${link}`, arquivo: "minha-arvore-da-gratidao.png" };
@@ -925,7 +915,7 @@
     const rotE = dShareC.frase ? "Frase do dia" : "Ensino do dia";
     const abaM = dShareC.frase ? [["m", "Montar"]] : [];
     const abas = casal ? (testeC ? [["v", "Versículo"], ["e", rotE], ...abaM] : [["v", "Versículo"], ["e", rotE], ...abaM, ["a", "Nossa árvore"]])
-      : (c.pre ? [["c", "Convite"], ["v", "Versículo"], ["t", "Verdade prática"]] : [["v", "Versículo"], ["t", "Frase do dia"], ["a", "Minha árvore"]]);
+      : (c.pre ? [["c", "Convite"], ["v", "Versículo"], ["t", "Frase do dia"]] : [["v", "Versículo"], ["t", "Frase do dia"], ["a", "Minha árvore"]]);
     const lista = casal ? G.MODELOS_CASAL : G.MODELOS;
     if (S.share.modelo >= lista.length) S.share.modelo = 0;
     const conv = tab === "c" ? conteudoShare() : null;
