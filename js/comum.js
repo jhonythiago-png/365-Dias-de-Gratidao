@@ -295,7 +295,7 @@
     }
     // bloco central
     ctx.font = '400 64px "Libre Baskerville", Georgia, serif';
-    const tamTexto = o.texto.length > 190 ? 60 : o.texto.length > 130 ? 66 : 76;
+    const tamTexto = o.texto.length > 420 ? 44 : o.texto.length > 300 ? 50 : o.texto.length > 190 ? 60 : o.texto.length > 130 ? 66 : 76;
     ctx.font = `400 ${tamTexto}px "Libre Baskerville", Georgia, serif`;
     const linhas = quebrar(ctx, o.texto, 860);
     const lh = tamTexto * 1.48;

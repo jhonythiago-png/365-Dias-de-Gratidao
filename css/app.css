@@ -633,3 +633,57 @@ button[disabled] { opacity: 0.6; cursor: default; }
 .jv-pergunta{margin:-4px 0 20px;padding:14px 16px;border-radius:16px;background:var(--jsurf);border:1px solid var(--jline);border-left:5px solid var(--jac)}
 .jv-pergunta small{display:block;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--jack);margin-bottom:4px}
 .jv-pergunta p{margin:0;font-size:16px;font-weight:700;line-height:1.4;color:var(--jtx)}
+
+/* ============================================================
+   Gratidão 2027 — devocional no padrão editorial (11 seções)
+   ============================================================ */
+.gd-card-jor{margin-top:14px;color:#DCC9A0;font-size:12.5px;font-weight:700;letter-spacing:1.3px}
+.gd-card-tit{margin:8px 0 0;font-family:var(--f-serif);font-weight:400;font-size:calc(24px*var(--k));line-height:1.3;color:#FAF5EA}
+.card-verde .gd-card-tit + .card-ref{margin-top:10px}
+.gd-tag{display:inline-flex;align-items:center;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:#E6EFE9;color:#2E5040;font-size:13px;font-weight:700}
+.gd-titulo{margin:4px 0 4px;font-family:var(--f-serif);font-weight:400;font-size:calc(27px*var(--k));line-height:1.28;color:#2D473A}
+.gd-bloco{display:block;margin-bottom:18px;color:#9C7442;font-family:var(--f-serif);font-style:italic;font-size:calc(16px*var(--k))}
+.gd-dia .rotulo{display:flex;align-items:center;gap:8px}
+.gd-ic{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:9px;background:#F4E7CE;color:#A07A45}
+.gd-abre{padding-top:6px}
+.gd-abre .leitura:first-of-type{margin-top:10px}
+.gd-verso{margin-top:6px}
+.gd-verso .verso-rodape cite{font-style:normal}
+.gd-explic{padding:16px 4px 4px}
+.gd-explic .leitura{margin-top:6px;color:var(--suave);font-size:calc(16px*var(--k))}
+.gd-verdade{margin:22px 0 4px;padding:20px 20px 22px;border-radius:20px;background:var(--verde);color:#F6F0E4}
+.gd-verdade .rotulo{color:#E9C685}
+.gd-verdade-p{margin:12px 0 0;font-family:var(--f-serif);font-size:calc(18.5px*var(--k));line-height:1.6;color:#FAF5EA}
+.gd-evang{border-bottom:1px solid #E9E2D6}
+.gd-vida{margin-top:22px}
+.gd-vida .rotulo{display:block}
+.gd-vida p{margin:8px 0 0;color:var(--texto-2);font-size:calc(17px*var(--k));line-height:1.65}
+.gd-pergunta{margin-top:20px;padding:18px 20px;border-radius:18px;background:#F4E6CA;border:1px solid #E8D3A9}
+.gd-pergunta small{display:block;color:#7A5A2E;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.gd-pergunta p{margin:8px 0 0;color:#3E3222;font-family:var(--f-serif);font-size:calc(18.5px*var(--k));line-height:1.55}
+.gd-pratica{margin-top:20px;padding:18px 20px;border-radius:18px;background:var(--papel);border:1px dashed #D8BE8E}
+.gd-pratica p{margin:10px 0 0;color:var(--texto-2);font-size:calc(17px*var(--k));line-height:1.65}
+.gd-ora{padding-top:26px}
+.gd-oracao{margin:12px 0 0;padding:0 0 0 16px;border-left:3px solid var(--dourado);color:#2F4B3E;font-family:var(--f-serif);font-style:italic;font-size:calc(17.5px*var(--k));line-height:1.75}
+.gd-frase{margin:4px 0 0;padding:22px 20px;border-radius:20px;background:linear-gradient(145deg,#F7EBD3,#F1DFBC);text-align:center}
+.gd-frase .rotulo{justify-content:center;color:#7A5A2E}
+.gd-frase p{margin:10px 0 0;color:#2D473A;font-family:var(--f-serif);font-size:calc(20px*var(--k));line-height:1.5}
+.gd-prox{margin-top:20px;padding:16px 4px 4px;border-top:1px solid #E9E2D6}
+.gd-prox p{margin:8px 0 0;color:var(--suave);font-size:calc(16px*var(--k));line-height:1.65}
+.gd-concluir{margin-top:26px}
+/* sumário das jornadas no Progresso */
+.mes.gd-jor{grid-template-columns:26px 1fr 64px 16px;min-height:52px;margin-top:6px}
+.gd-jor-n{display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.12);color:#E9C685;font-size:12.5px;font-weight:700}
+.gd-jor-tx{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gd-jor-tx b{font-weight:600;font-size:14px;line-height:1.3}
+.mes.gd-jor.atual .gd-jor-n{background:#DDB97A;color:var(--verde-2)}
+.mes.gd-jor.atual b{font-weight:700}
+.gd-bloco-tit{margin:18px 2px 0;font-family:var(--f-serif);font-style:italic;font-weight:400;font-size:18px;color:#9C7442}
+.gd-bloco-tit:first-child{margin-top:0}
+.item-dia.ok .num{background:#E6EFE9;color:#2E5040}
+.item-dia.agora{border:2px solid var(--dourado)}
+.item-dia.agora .num{background:var(--dourado);color:#fff}
+.item-dia.bloq{opacity:.62}
+.item-dia.bloq .num{background:#E9E2D4;color:#7B7466}
+.gd-chev{color:#A8804A}
+.item-dia.bloq .gd-chev{color:#9A9384}

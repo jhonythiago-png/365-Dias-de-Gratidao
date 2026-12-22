@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   const G = window.G365, DIAS = window.DIAS || [], EX = window.EXEMPLO || {};
+  const GR = window.GRAT || { jornadas: [], blocos: [], mapa: [] };
   const sb = G.sb, esc = G.esc, ic = G.icone;
   const raiz = document.getElementById("app");
 
@@ -16,6 +17,7 @@
     timer: { min: 3, secs: 180, run: false, iv: null },
     share: { tab: "v", modelo: 0, chave: "", url: "" },
     dev: "g",                        // "g" = Gratidão, "c" = Casais, "j" = Jovens
+    concPrev: new Map(),             // prévia do administrador antes do lançamento (não é salva)
     concCasal: new Map(),            // dia -> Date (local) da conclusão no Casais
     concJov: new Map(),              // dia -> Date (local) da conclusão no devocional jovens
     etapa2: false                    // momento a dois: etapa 1 (orar) ou 2 (agradecer)
@@ -54,23 +56,31 @@
   function C() {
     const hoje = G.hoje();
     const lanc = G.dataISO(S.config.data_lancamento);
-    const pre = hoje < lanc;
+    const antes = hoje < lanc;
+    // antes do lançamento o administrador vê uma prévia dos dias já escritos (nada é salvo)
+    const previa = antes && !!S.perfil.is_admin;
+    const pre = antes && !previa;
+    const conc = previa ? S.concPrev : S.conclusoes;
     const criado = G.dataLocalDeTimestamp(S.perfil.criado_em);
     const grupo = criado < lanc;
     let primeiro = null;
-    S.conclusoes.forEach((d) => { if (!primeiro || d < primeiro) primeiro = d; });
-    const inicio = grupo ? lanc : primeiro;
+    conc.forEach((d) => { if (!primeiro || d < primeiro) primeiro = d; });
+    const inicio = previa ? (primeiro || hoje) : grupo ? lanc : primeiro;
     const base = inicio || hoje;
-    const liberado = pre ? 0 : inicio ? Math.min(365, Math.max(1, G.diasEntre(inicio, hoje) + 1)) : 1;
-    const feito = (n) => S.conclusoes.has(n);
-    const nF = S.conclusoes.size;
+    const liberado = previa ? DIAS.length : pre ? 0 : inicio ? Math.min(365, Math.max(1, G.diasEntre(inicio, hoje) + 1)) : 1;
+    const feito = (n) => conc.has(n);
+    const nF = conc.size;
     let card = Math.max(1, liberado);
     for (let d = 1; d <= liberado; d++) { if (!feito(d)) { card = d; break; } }
-    let seq = 0, j = feito(liberado) ? liberado : liberado - 1;
+    let seq = 0, j = previa ? card - (feito(card) ? 0 : 1) : feito(liberado) ? liberado : liberado - 1;
     while (j >= 1 && feito(j)) { seq++; j--; }
     const link = (S.config.link_cadastro || "").trim() || (location.origin + location.pathname.replace(/[^/]*$/, ""));
-    return { hoje, lanc, pre, grupo, inicio, base, liberado, hojeN: liberado, feito, nF, card, seq, link,
-      dataDia: (n) => G.somarDias(base, n - 1) };
+    const temTexto = (n) => !!DIAS[n - 1];
+    const aguardando = !pre && liberado >= 1 && !feito(card) && !temTexto(card);
+    const jornada = (n) => GR.jornadas.find((x) => n >= x.ini && n <= x.fim) || GR.jornadas[0];
+    const podeAbrir = (n) => !pre && n >= 1 && n <= liberado && temTexto(n) && (feito(n) || n === card);
+    return { hoje, lanc, pre, previa, grupo, inicio, base, liberado, hojeN: liberado, feito, nF, card, seq, link,
+      aguardando, temTexto, jornada, podeAbrir, dataDia: (n) => G.somarDias(base, n - 1) };
   }
 
   /* ---------- Regras do Casais: começa quando quiser, um dia por dia ---------- */
@@ -266,20 +276,31 @@
         ${S.config.mostrar_exemplo !== false ? `<button class="btn-prim largo" data-acao="exemplo">Fazer um dia de teste ${ic("seta", 18)}</button>` : ""}
         <button class="btn-claro-borda" data-acao="convite">${ic("enviar", 18)} Convidar amigos</button>
       </section>`;
-    } else {
-      const n = c.card, d = DIAS[n - 1], feitoCard = c.feito(n);
-      const btn = feitoCard ? "Rever o momento de hoje" : n === c.hojeN ? "Abrir momento de hoje" : `Abrir momento do Dia ${n}`;
+    } else if (c.aguardando) {
+      const m = GR.mapa[c.card - 1] || {};
       card = `<section class="card-verde" aria-label="Devocional">
         <span class="deco"></span>
-        <div class="card-topo"><span class="card-tag">${ic("brilho", 15)} DIA ${n}${n === c.hojeN ? " · HOJE" : ""}</span><span class="card-data">${G.fmtCurta(c.dataDia(n))}</span></div>
-        <div class="aspas">“</div>
-        <blockquote class="card-verso" style="margin:0">${esc(d.v)}</blockquote>
+        <div class="card-topo"><span class="card-tag">${ic("brilho", 15)} DIA ${c.card}</span></div>
+        <h2 class="gd-card-tit">${esc(m.t || "")}</h2>
+        <p style="margin-top:12px">Este dia está sendo preparado com carinho. Volte em breve para continuar o seu caminho.</p>
+        <div class="percurso"><span>${ic("chama", 16)} ${c.nF}º dia do percurso</span><span>${c.nF} / 365</span></div>
+        ${regua(c.nF)}
+      </section>`;
+    } else {
+      const n = c.card, d = DIAS[n - 1], jr = c.jornada(n), feitoCard = c.feito(n);
+      const btn = feitoCard ? "Reler o devocional" : n === c.hojeN ? "Ler o devocional de hoje" : `Ler o devocional do Dia ${n}`;
+      card = `<section class="card-verde" aria-label="Devocional">
+        <span class="deco"></span>
+        <div class="card-topo"><span class="card-tag">${ic("brilho", 15)} DIA ${n}${n === c.hojeN && !c.previa ? " · HOJE" : ""}</span>${c.previa ? "" : `<span class="card-data">${G.fmtCurta(c.dataDia(n))}</span>`}</div>
+        <div class="gd-card-jor">JORNADA ${jr.n} · ${esc(jr.nome.toUpperCase())}</div>
+        <h2 class="gd-card-tit">${esc(d.t)}</h2>
         <cite class="card-ref">${esc(d.ref)}</cite>
         <button class="btn-prim" data-acao="abrir-dia" data-dia="${n}">${btn} ${ic("seta", 18)}</button>
         <div class="percurso"><span>${ic("chama", 16)} ${c.nF}º dia do percurso</span><span>${c.nF} / 365</span></div>
         ${regua(c.nF)}
       </section>`;
     }
+    const faixaPrevia = c.previa ? `<p class="faixa ouro">${ic("brilho", 16)} Prévia do administrador: os dias já escritos abrem antes de ${G.fmtNum(c.lanc)}. Nada é salvo no seu percurso.</p>` : "";
     return `<header class="topo-inicio">
         <div class="marca">${selo()}<div><small>um tempo para</small><strong>365 dias de gratidão</strong></div></div>
         <button class="btn-icone" data-acao="menu" aria-label="Abrir menu">${ic("menu", 22)}</button>
@@ -294,6 +315,7 @@
           <strong>${ic("check", 18, 2.4)} Sua conta está pronta!</strong>
           <p>Nas próximas vezes, toque em <b>Entrar</b> e use o usuário <b>${esc(S.boasVindas)}</b> e a senha que você criou. Vale anotar.</p>
           <button class="btn-texto" data-acao="bv-ok">Entendi</button></section>` : ""}
+        ${faixaPrevia}
         ${card}
         <section class="frase-rodape"><span class="circ">${ic("coracao", 16)}</span><p>“A gratidão muda o modo como enxergamos o dia que recebemos.”</p></section>
       </div>
@@ -317,26 +339,49 @@
       </div>`;
   }
 
+  const inlG = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<i>$2</i>");
+  const parG = (lista, cls = "leitura") => (lista || []).map((t) => `<p class="${cls}">${inlG(t)}</p>`).join("");
+  const SETA_D = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`;
+  const CRUZ = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v18"/><path d="M6 8.5h12"/></svg>`;
+  const MAOS = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21V9.5L8.6 4.2a1.3 1.3 0 0 0-2.4 1l1.3 5.3L4.6 14a2 2 0 0 0-.4 2.2L6 21"/><path d="M13 21V9.5l2.4-5.3a1.3 1.3 0 0 1 2.4 1l-1.3 5.3 2.9 3.5a2 2 0 0 1 .4 2.2L18 21"/></svg>`;
+
+  // As 11 seções do padrão editorial, na ordem oficial.
+  function diaGratidao(d) {
+    return `
+      <section class="secao gd-abre"><span class="rotulo">Onde estamos na jornada?</span>${parG(d.onde)}</section>
+      <section class="bloco-verso gd-verso">
+        <span class="rotulo">Texto bíblico</span>
+        <div class="aspas-g">“</div>
+        <p>${esc(d.v)}</p>
+        <div class="verso-rodape"><cite>— ${esc(d.ref)} · NVI</cite><button class="btn-pilula" data-acao="compartilhar" aria-label="Compartilhar versículo">${ic("enviar", 16)} Compartilhar</button></div>
+      </section>
+      <div class="gd-explic">${parG(d.explic)}</div>
+      <section class="secao"><span class="rotulo">Reflexão</span>${parG(d.reflexao)}</section>
+      <section class="gd-verdade"><span class="rotulo">A verdade profunda</span>${parG(d.verdade, "gd-verdade-p")}</section>
+      <section class="secao gd-evang"><span class="rotulo"><span class="gd-ic">${CRUZ}</span>A resposta do Evangelho</span>${parG(d.evangelho)}</section>
+      <section class="caixa-exemplo gd-vida"><span class="ic">${ic("coracao", 18)}</span><div><span class="rotulo">Na vida real</span>${parG(d.vida, "")}</div></section>
+      <section class="gd-pergunta"><small>Uma pergunta para levar consigo</small><p>${inlG(d.pergunta)}</p></section>
+      <section class="gd-pratica"><span class="rotulo"><span class="gd-ic">${ic("check", 16, 2.4)}</span>Prática do dia</span>${parG(d.pratica, "")}</section>
+      <section class="secao sem-linha gd-ora"><span class="rotulo"><span class="gd-ic">${MAOS}</span>Oração</span>${parG(d.oracao, "gd-oracao")}</section>
+      <section class="gd-frase"><span class="rotulo">Frase para guardar</span><p>${inlG(d.frase)}</p></section>
+      <section class="gd-prox"><span class="rotulo"><span class="gd-ic">${SETA_D}</span>Para onde estamos indo?</span>${parG(d.proximo, "")}</section>`;
+  }
+
   function telaDev() {
-    const c = C(), n = S.p.dia, d = DIAS[n - 1], leitura = c.feito(n);
-    const titulo = leitura ? `Reler · Dia ${n}` : n === c.hojeN ? "Devocional de hoje" : `Devocional do Dia ${n}`;
+    const c = C(), n = S.p.dia, d = DIAS[n - 1];
+    if (!d) return telaHome();
+    const leitura = c.feito(n), jr = c.jornada(n), bl = GR.blocos.find((x) => n >= x.ini && n <= x.fim);
+    const titulo = leitura ? `Reler · Dia ${n}` : n === c.hojeN && !c.previa ? "Devocional de hoje" : `Devocional do Dia ${n}`;
     return `${cab(titulo)}
       <div class="rolagem">
-        <div class="dia-cab"><span>Dia ${n}</span><strong>${G.fmtNum(c.dataDia(n))}</strong></div>
+        ${c.previa ? `<p class="faixa ouro">${ic("brilho", 16)} Prévia do administrador: nada é salvo.</p>` : ""}
+        <span class="gd-tag">Jornada ${jr.n} · ${esc(jr.nome)}</span>
+        <div class="dia-cab"><span>Dia ${n}</span><strong>${c.previa ? "de 365" : G.fmtNum(c.dataDia(n))}</strong></div>
         ${leitura ? `<p class="faixa ok">${ic("check", 17, 2.4)} Dia concluído · modo de leitura</p>` : ""}
-        <section class="bloco-verso">
-          <span class="rotulo">Versículo</span>
-          <div class="aspas-g">“</div>
-          <p>${esc(d.v)}</p>
-          <div class="verso-rodape"><cite>— ${esc(d.ref)}</cite><button class="btn-pilula" data-acao="compartilhar" aria-label="Compartilhar versículo">${ic("enviar", 16)} Compartilhar</button></div>
-        </section>
-        <section class="secao"><span class="rotulo">Verdade prática</span><h2 class="verdade">${esc(d.verdade)}</h2></section>
-        <section class="secao"><span class="rotulo">Reflexão</span><p class="leitura">${esc(d.reflexao)}</p></section>
-        <section class="caixa-exemplo"><span class="ic">${ic("coracao", 18)}</span><div><span class="rotulo">Exemplo para auxiliar</span><p>${esc(d.exemplo)}</p></div></section>
-        <section class="secao sem-linha"><span class="rotulo">Colocando em prática</span>
-          ${d.pratica.map((t, i) => `<div class="pratica"><span class="n">${i + 1}</span><p>${esc(t)}</p></div>`).join("")}
-        </section>
-        ${leitura ? "" : `<button class="btn-prim largo" data-acao="grat">${ic("relogio", 19)} Iniciar momento de gratidão</button>`}
+        <h1 class="gd-titulo">${esc(d.t)}</h1>
+        ${bl ? `<span class="gd-bloco">${esc(bl.nome)}</span>` : ""}
+        <article class="gd-dia">${diaGratidao(d)}</article>
+        ${leitura ? "" : `<button class="btn-prim largo gd-concluir" data-acao="concluir">${ic("check", 20, 2.4)} Concluí o dia ${n}</button>`}
         <button class="btn-sec" style="margin-top:10px" data-acao="compartilhar">${ic("enviar", 18)} Compartilhar no Instagram ou WhatsApp</button>
         ${tamCtrl()}
       </div>
@@ -359,61 +404,32 @@
           <p class="leitura">${esc(EX.praticaIntro)}</p>
           <blockquote class="oracao-destaque">“${esc(EX.praticaOracao)}”</blockquote>
           <p class="leitura">${esc(EX.praticaFim)}</p></section>
-        ${leitura ? "" : `<button class="btn-prim largo" data-acao="grat-teste">${ic("relogio", 19)} Iniciar momento de gratidão</button>`}
+        ${leitura ? "" : `<button class="btn-prim largo gd-concluir" data-acao="concluir-teste">${ic("check", 20, 2.4)} Concluí o dia de teste</button>`}
         <button class="btn-sec" style="margin-top:10px" data-acao="compartilhar" data-tab="v">${ic("enviar", 18)} Compartilhar no Instagram ou WhatsApp</button>
         ${tamCtrl()}
       </div>
       ${nav("dev")}`;
   }
 
-  function telaGrat() {
-    const teste = !!S.p.teste, n = S.p.dia, d = teste ? EX : DIAS[n - 1], T = S.timer;
-    return `${cab("Momento de gratidão")}
-      <div class="grat">
-        ${teste ? `<p class="faixa ouro" style="margin:-14px 0 18px">${ic("brilho", 16)} Dia de teste: ele não entra no seu percurso.</p>` : ""}
-        <span class="kicker">${teste ? "dia de teste" : "dia " + n} · ${esc(d.ref.toLowerCase())}</span>
-        <h1 class="titulo m">Agora, apenas<br><em>agradeça.</em></h1>
-        <p class="aux">Feche os olhos. Respire com calma. Deixe seu coração reconhecer a bondade de Deus.</p>
-        <div class="anel" id="anel"><div><small class="r">tempo de gratidão</small><strong id="tempo">00:00</strong><small class="s" id="tempo-sub"></small></div></div>
-        <div class="chips" role="group" aria-label="Escolher duração">${[3, 4, 5].map((m) => `<button class="chip ${T.min === m ? "ativo" : ""}" data-acao="min" data-min="${m}">${m} min</button>`).join("")}</div>
-        <p class="frase-ouro">“Senhor, eu te agradeço por...”</p>
-        <button class="btn-prim" style="min-width:230px" data-acao="timer" id="btn-timer"></button>
-        <button class="btn-texto" style="margin-top:16px" data-acao="concluir" id="btn-concluir">${ic("check", 17)} Marcar dia como concluído</button>
-      </div>`;
-  }
-
-  function mesesDoPercurso(c) {
-    const lista = [];
-    for (let i = 0; i < 365; i++) {
-      const d = G.somarDias(c.inicio || (c.pre ? c.lanc : c.hoje), i), k = d.getFullYear() * 12 + d.getMonth();
-      let m = lista[lista.length - 1];
-      if (!m || m.k !== k) { m = { k, y: d.getFullYear(), mo: d.getMonth(), total: 0, feitos: 0, dias: [] }; lista.push(m); }
-      m.total++; m.dias.push(i + 1); if (c.feito(i + 1)) m.feitos++;
-    }
-    return lista;
-  }
-
   function telaProg() {
     const real = C(), teste = !!S.p.teste;
-    const c = teste ? Object.assign({}, real, { pre: false, nF: 1, seq: 1, hojeN: 1, inicio: real.lanc, feito: (n) => n === 1, dataDia: (n) => G.somarDias(real.lanc, n - 1) }) : real;
-    const meses = mesesDoPercurso(c), nF = c.nF;
-    const kHoje = c.pre ? -1 : c.dataDia(c.hojeN).getFullYear() * 12 + c.dataDia(c.hojeN).getMonth();
-    const cruza = meses[0].y !== meses[meses.length - 1].y;
-    const fim = meses[meses.length - 1];
+    const c = teste ? Object.assign({}, real, { pre: false, nF: 1, seq: 1, card: 2, liberado: 1, feito: (n) => n === 1 }) : real;
+    const nF = c.nF, atual = c.jornada(Math.min(c.card, 365));
     const seqTxt = c.seq > 1 ? `${c.seq} dias seguidos` : c.seq === 1 ? "1 dia seguido" : nF ? "recomece hoje, sem pressa" : "comece no seu ritmo, sem pressa";
-    const linhas = meses.map((m) => {
-      const tem = m.feitos > 0, completo = m.feitos === m.total, futuro = m.k > kHoje, atual = m.k === kHoje;
-      const nome = G.MESC[m.mo] + (cruza ? " " + String(m.y).slice(2) : "");
-      const clica = tem;
-      return `<button class="mes ${atual ? "atual" : ""} ${futuro ? "futuro" : ""} ${clica ? "" : "sem"}" ${clica ? `data-acao="mes" data-k="${m.k}" data-teste="${teste ? 1 : ""}"` : 'tabindex="-1"'} aria-label="${G.MES[m.mo]} de ${m.y}: ${m.feitos} de ${m.total} dias">
-          <span>${nome}</span><span class="barra"><i style="width:${(m.feitos / m.total * 100).toFixed(1)}%"></i></span>
-          <span class="qtd ${completo ? "" : "n"}">${completo ? ic("folha", 17, 2) : `${m.feitos} de ${m.total}`}</span>
-          <span class="chev" style="opacity:${clica ? 1 : 0}">${ic("seta", 16, 2)}</span></button>`;
+    const linhas = GR.jornadas.map((jr) => {
+      const total = jr.fim - jr.ini + 1;
+      let feitos = 0; for (let n = jr.ini; n <= jr.fim; n++) if (c.feito(n)) feitos++;
+      const completo = feitos === total, eAtual = jr.n === atual.n && !c.pre, futuro = jr.n > atual.n || c.pre;
+      return `<button class="mes gd-jor ${eAtual ? "atual" : ""} ${futuro ? "futuro" : ""}" data-acao="jornada" data-j="${jr.n}" data-teste="${teste ? 1 : ""}" aria-label="Jornada ${jr.n}, ${esc(jr.nome)}: ${feitos} de ${total} dias">
+          <span class="gd-jor-n">${jr.n}</span><span class="gd-jor-tx"><b>${esc(jr.nome)}</b><span class="barra"><i style="width:${(feitos / total * 100).toFixed(1)}%"></i></span></span>
+          <span class="qtd ${completo ? "" : "n"}">${completo ? ic("folha", 17, 2) : `${feitos} de ${total}`}</span>
+          <span class="chev">${ic("seta", 16, 2)}</span></button>`;
     }).join("");
     const feitoAgora = S.p.feitoDia;
     return `${cab("Meu percurso")}
       <div class="rolagem" style="padding-top:28px">
         ${teste ? `<p class="faixa ouro">${ic("brilho", 16)} Simulação do dia de teste. A partir de ${G.fmtNum(real.lanc)}, seus dias concluídos ficam salvos aqui.</p>` : ""}
+        ${c.previa ? `<p class="faixa ouro">${ic("brilho", 16)} Prévia do administrador: nada é salvo.</p>` : ""}
         <section>
           <span class="kicker">um dia de cada vez</span>
           <h1 class="titulo m">Seu caminho<br><em>de gratidão.</em></h1>
@@ -428,45 +444,39 @@
         ${feitoAgora ? `<p class="concluido-msg">${ic("check", 18, 2.4)} ${teste ? "Dia de teste marcado como concluído" : `Dia ${feitoAgora} marcado como concluído`}</p>
           <button class="btn-prim largo" style="margin-top:10px" data-acao="compartilhar" ${teste ? 'data-tab="v"' : `data-dia="${feitoAgora}"`}>${ic("enviar", 18)} Compartilhar meu dia</button>` : ""}
         <section class="meses">
-          <div class="meses-cab"><div><span class="kicker claro">${G.MESC[meses[0].mo].toUpperCase()} ${meses[0].y} – ${G.MESC[fim.mo].toUpperCase()} ${fim.y}</span><h2>Seu ano em gratidão</h2></div><span style="color:#DDB97A">${ic("folha", 22)}</span></div>
+          <div class="meses-cab"><div><span class="kicker claro">12 jornadas · 365 dias</span><h2>Sumário da caminhada</h2></div><span style="color:#DDB97A">${ic("folha", 22)}</span></div>
           <div style="margin-top:14px">${linhas}</div>
-          <p>Toque em um mês para reler os dias concluídos.</p>
+          <p>Toque em uma jornada para ver o tema e o texto de todos os dias. Os dias concluídos podem ser relidos.</p>
         </section>
         <section class="lembranca"><span class="kicker">uma lembrança para levar</span><p>“Bom é render graças ao Senhor.”</p><cite>Salmos 92:1</cite></section>
       </div>
       ${nav("prog")}`;
   }
 
-  function telaMes() {
+  // Sumário de uma jornada: todos os dias (título e referência), separados por bloco.
+  function telaJornada() {
     const real = C(), teste = !!S.p.teste;
-    const c = teste ? Object.assign({}, real, { pre: false, inicio: real.lanc, feito: (n) => n === 1, dataDia: (n) => G.somarDias(real.lanc, n - 1) }) : real;
-    const m = mesesDoPercurso(c).find((x) => x.k === S.p.k);
-    if (!m) return telaProg();
-    const nomeMes = G.MES[m.mo];
-    const dias = m.dias.filter((n) => c.feito(n));
-    if (teste) {
-      const d = c.dataDia(1);
-      return `${cab(nomeMes[0].toUpperCase() + nomeMes.slice(1) + " de " + m.y)}
-      <div class="rolagem" style="padding-top:24px">
-        <p class="faixa ouro">${ic("brilho", 16)} Simulação do dia de teste. A partir de ${G.fmtNum(real.lanc)}, seus dias concluídos aparecem aqui.</p>
-        <span class="kicker">${m.y} · dias concluídos</span>
-        <h1 class="titulo m" style="margin-bottom:18px">Reler <em>${nomeMes}</em></h1>
-        <div class="lista-dias"><button class="item-dia" data-acao="reler-teste">
-            <span class="num"><small>DIA</small><b>1</b></span>
-            <span class="tx"><strong>${esc(EX.ref)}</strong><span>${G.SEMANA[d.getDay()]}, ${G.fmtNum(d)} · dia de teste</span></span>
-            <span style="color:#A8804A">${ic("seta", 18, 2)}</span></button></div>
-      </div>
-      ${nav("prog")}`;
-    }
-    return `${cab(nomeMes[0].toUpperCase() + nomeMes.slice(1) + " de " + m.y)}
-      <div class="rolagem" style="padding-top:24px">
-        <span class="kicker">${m.y} · dias concluídos</span>
-        <h1 class="titulo m" style="margin-bottom:18px">Reler <em>${nomeMes}</em></h1>
-        ${dias.length ? "" : `<p class="aux">Os dias que você concluir vão aparecer aqui.</p>`}
-        <div class="lista-dias">${dias.map((n) => { const d = c.dataDia(n); return `<button class="item-dia" data-acao="abrir-dia" data-dia="${n}">
+    const c = teste ? Object.assign({}, real, { pre: false, card: 2, liberado: 1, feito: (n) => n === 1, podeAbrir: () => false }) : real;
+    const jr = GR.jornadas.find((x) => x.n === S.p.j) || GR.jornadas[0];
+    const cad = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+    let feitos = 0, corpo = "", blocoAtual = 0;
+    for (let n = jr.ini; n <= jr.fim; n++) {
+      const m = GR.mapa[n - 1]; if (!m) continue;
+      if (m.b !== blocoAtual) { blocoAtual = m.b; const bl = GR.blocos.find((x) => x.n === m.b); corpo += `<h3 class="gd-bloco-tit">${esc(bl ? bl.nome : "")}</h3>`; }
+      const ok = c.feito(n), abre = c.podeAbrir(n), agora = abre && !ok;
+      if (ok) feitos++;
+      const est = ok ? "concluído · toque para reler" : agora ? "liberado · leia hoje" : "";
+      corpo += `<button class="item-dia ${ok ? "ok" : agora ? "agora" : "bloq"}" data-acao="abrir-dia" data-dia="${n}" aria-label="Dia ${n}, ${esc(m.t)}${est ? ": " + est : ""}">
             <span class="num"><small>DIA</small><b>${n}</b></span>
-            <span class="tx"><strong>${esc(DIAS[n - 1].ref)}</strong><span>${G.SEMANA[d.getDay()]}, ${G.fmtNum(d)}</span></span>
-            <span style="color:#A8804A">${ic("seta", 18, 2)}</span></button>`; }).join("")}</div>
+            <span class="tx"><strong>${esc(m.t)}</strong><span>${esc(m.r)}${est ? " · " + est : ""}</span></span>
+            <span class="gd-chev">${abre ? ic("seta", 18, 2) : cad}</span></button>`;
+    }
+    const total = jr.fim - jr.ini + 1;
+    return `${cab(`Jornada ${jr.n}`)}
+      <div class="rolagem" style="padding-top:24px">
+        <span class="kicker">dias ${jr.ini} a ${jr.fim} · ${feitos} de ${total} concluídos</span>
+        <h1 class="titulo m" style="margin-bottom:18px"><em>${esc(jr.nome)}</em></h1>
+        <div class="lista-dias">${corpo}</div>
       </div>
       ${nav("prog")}`;
   }
@@ -883,7 +893,8 @@
 
   function conteudoShare() {
     if (S.dev === "c") return conteudoShareCasal();
-    const c = C(), tab = S.share.tab, n = S.p.dia || c.card;
+    const c = C(), tab = S.share.tab;
+    let n = S.p.dia || c.card; if (!DIAS[n - 1]) n = Math.max(1, Math.min(n, DIAS.length));
     const d = c.pre ? EX : DIAS[n - 1];
     const prefixo = c.pre ? "DIA DE EXEMPLO" : `DIA ${n}`;
     const link = c.link;
@@ -892,8 +903,10 @@
       sub: "365 dias. Um versículo por dia. Alguns minutos na presença de Deus.",
       rodape: `COMEÇAMOS EM ${G.fmtExtenso(c.lanc).toUpperCase()}. VOCÊ VEM CONOSCO?`, link,
       msg: (S.config.convite_msg || "").trim() + "\n\n👉 " + link, arquivo: "convite-365-dias-de-gratidao.png" };
-    if (tab === "t") return { topo: `${prefixo} · VERDADE PRÁTICA`, texto: d.verdade, rodape: d.ref.toUpperCase(), link,
-      msg: `${d.verdade} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-${c.pre ? "exemplo" : "dia-" + n}.png` };
+    if (tab === "t" && c.pre) return { topo: `${prefixo} · VERDADE PRÁTICA`, texto: d.verdade, rodape: d.ref.toUpperCase(), link,
+      msg: `${d.verdade} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: "gratidao-exemplo.png" };
+    if (tab === "t") return { topo: `${prefixo} · FRASE PARA GUARDAR`, texto: `“${d.frase}”`, sub: d.t, rodape: d.ref.toUpperCase(), link,
+      msg: `“${d.frase}”\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-dia-${n}.png` };
     if (tab === "a") return { topo: "MINHA ÁRVORE DA GRATIDÃO", texto: `${c.nF} ${c.nF === 1 ? "folha" : "folhas"} · ${G.faseArvore(c.nF).toLowerCase()}`,
       rodape: `${c.nF} DE 365 DIAS DE GRATIDÃO`, arvoreN: c.nF, link,
       msg: `Minha árvore da gratidão já tem ${c.nF} ${c.nF === 1 ? "folha" : "folhas"}. 🌿\n\n365 dias de gratidão: ${link}`, arquivo: "minha-arvore-da-gratidao.png" };
@@ -912,7 +925,7 @@
     const rotE = dShareC.frase ? "Frase do dia" : "Ensino do dia";
     const abaM = dShareC.frase ? [["m", "Montar"]] : [];
     const abas = casal ? (testeC ? [["v", "Versículo"], ["e", rotE], ...abaM] : [["v", "Versículo"], ["e", rotE], ...abaM, ["a", "Nossa árvore"]])
-      : (c.pre ? [["c", "Convite"], ["v", "Versículo"], ["t", "Verdade prática"]] : [["v", "Versículo"], ["t", "Verdade prática"], ["a", "Minha árvore"]]);
+      : (c.pre ? [["c", "Convite"], ["v", "Versículo"], ["t", "Verdade prática"]] : [["v", "Versículo"], ["t", "Frase do dia"], ["a", "Minha árvore"]]);
     const lista = casal ? G.MODELOS_CASAL : G.MODELOS;
     if (S.share.modelo >= lista.length) S.share.modelo = 0;
     const conv = tab === "c" ? conteudoShare() : null;
@@ -1013,9 +1026,8 @@
       case "home": html = telaHome(); break;
       case "dev": html = telaDev(); break;
       case "exemplo": html = telaExemplo(); break;
-      case "grat": html = telaGrat(); break;
       case "prog": html = telaProg(); break;
-      case "mes": html = telaMes(); break;
+      case "jornada": html = telaJornada(); break;
       case "arvore": html = telaArvore(); break;
       case "share": html = telaShare(); break;
       case "c-home": html = cHome(); break;
@@ -1036,7 +1048,7 @@
     try { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", S.dev === "j" && S.tela !== "login" ? (jvClaro ? "#FAF8F5" : "#111214") : "#FAF8F2"); } catch (e) {}
     raiz.innerHTML = `<div class="tela">${html}</div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
     if (topo) { const r = raiz.querySelector(".rolagem, .grat, .login"); if (r) r.scrollTop = 0; }
-    if (S.tela === "grat" || (S.tela === "c-mom" && S.etapa2)) desenharTimer();
+    if (S.tela === "c-mom" && S.etapa2) desenharTimer();
     if (S.tela === "share") atualizarPrevia();
   }
 
@@ -1067,22 +1079,29 @@
       case "nav-home": ir("home", {}, { raiz: true }); break;
       case "nav-hoje":
         if (c.pre) { if (S.config.mostrar_exemplo !== false) ir("exemplo", {}, { raiz: true }); else G.toast(`O plano começa em ${G.fmtNum(c.lanc)}.`); }
+        else if (c.aguardando) G.toast("Este dia está sendo preparado. Volte em breve.");
         else ir("dev", { dia: c.card }, { raiz: true });
         break;
       case "nav-prog": ir("prog", {}, { raiz: true }); break;
-      case "abrir-dia": { const n = +el.dataset.dia; if (n >= 1 && n <= c.liberado) ir("dev", { dia: n }); break; }
+      case "abrir-dia": {
+        const n = +el.dataset.dia;
+        if (S.tela === "jornada" && S.p.teste) { G.toast(`Os dias abrem a partir de ${G.fmtNum(c.lanc)}.`); break; }
+        if (c.podeAbrir(n)) { ir("dev", { dia: n }); break; }
+        if (c.pre) G.toast(`O plano começa em ${G.fmtNum(c.lanc)}.`);
+        else if (n <= c.liberado && !c.temTexto(n)) G.toast("Este dia está sendo preparado. Volte em breve.");
+        else G.toast(`O Dia ${n} abre depois que você concluir os dias anteriores, um de cada vez.`);
+        break;
+      }
       case "exemplo": ir("exemplo"); break;
       case "convite": S.share.tab = "c"; ir("share", {}); break;
-      case "grat": S.timer = { min: S.timer.min, secs: S.timer.min * 60, run: false, iv: null }; ir("grat", { dia: S.p.dia }); break;
-      case "grat-teste": S.timer = { min: S.timer.min, secs: S.timer.min * 60, run: false, iv: null }; ir("grat", { teste: true }); break;
       case "min": pararTimer(); S.timer.min = +el.dataset.min; S.timer.secs = S.timer.min * 60; render(); break;
       case "timer": alternarTimer(); break;
+      case "concluir-teste": ir("prog", { teste: true, feitoDia: "teste" }, { raiz: true }); break;
       case "concluir": {
-        if (S.p.teste) { pararTimer(); ir("prog", { teste: true, feitoDia: "teste" }, { raiz: true }); break; }
         const n = S.p.dia;
         if (c.feito(n)) { ir("prog", { feitoDia: n }, { raiz: true }); break; }
+        if (c.previa) { S.concPrev.set(n, G.hoje()); ir("prog", { feitoDia: n }, { raiz: true }); break; }
         el.disabled = true;
-        pararTimer();
         const { error } = await sb.from("progresso").insert({ user_id: S.user.id, dia: n });
         if (error && !String(error.message || "").toLowerCase().includes("duplicate")) { el.disabled = false; G.toast(G.traduzirErro(error)); break; }
         S.conclusoes.set(n, G.hoje());
@@ -1090,7 +1109,7 @@
         break;
       }
       case "arvore": ir("arvore", { teste: !!el.dataset.teste }); break;
-      case "mes": ir("mes", { k: +el.dataset.k, teste: !!el.dataset.teste }); break;
+      case "jornada": ir("jornada", { j: +el.dataset.j, teste: !!el.dataset.teste }); break;
       case "reler-teste": ir("exemplo", { leitura: true }); break;
       case "compartilhar": {
         const dia = el.dataset.dia ? +el.dataset.dia : S.p.dia;
