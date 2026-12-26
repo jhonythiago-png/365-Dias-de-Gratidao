@@ -2,7 +2,7 @@
    Estratégia "rede primeiro": com internet, o app sempre carrega a versão mais nova
    publicada no GitHub; sem internet, usa a cópia guardada no aparelho.
    Ao publicar uma atualização, você pode aumentar a VERSAO (opcional; serve para limpar caches antigos). */
-const VERSAO = "g365-v11";
+const VERSAO = "g365-v12";
 const ARQUIVOS = [
   "./", "./index.html", "./admin.html", "./manifest.webmanifest",
   "./css/app.css", "./css/admin.css",
