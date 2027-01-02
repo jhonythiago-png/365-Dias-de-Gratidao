@@ -358,9 +358,9 @@
       <div class="gd-explic">${parG(d.explic)}</div>
       <section class="secao"><span class="rotulo">Reflexão</span>${parG(d.reflexao)}</section>
       <section class="gd-verdade"><span class="rotulo">A verdade profunda</span>${parG(d.verdade, "gd-verdade-p")}<div class="bloco-share"><button class="btn-pilula" data-acao="compartilhar" data-tab="d" aria-label="Compartilhar a verdade profunda">${ic("enviar", 16)} Compartilhar</button></div></section>
-      <section class="secao gd-evang"><span class="rotulo"><span class="gd-ic">${CRUZ}</span>A resposta do Evangelho</span>${parG(d.evangelho)}</section>
+      <section class="secao gd-evang"><span class="rotulo"><span class="gd-ic">${CRUZ}</span>A resposta do Evangelho</span>${parG(d.evangelho)}<div class="bloco-share"><button class="btn-pilula" data-acao="compartilhar" data-tab="g" aria-label="Compartilhar a resposta do Evangelho">${ic("enviar", 16)} Compartilhar</button></div></section>
       <section class="caixa-exemplo gd-vida"><span class="ic">${ic("coracao", 18)}</span><div><span class="rotulo">Na vida real</span>${parG(d.vida, "")}</div></section>
-      <section class="gd-pergunta"><small>Uma pergunta para levar consigo</small><p>${inlG(d.pergunta)}</p><div class="bloco-share"><button class="btn-pilula" data-acao="compartilhar" data-tab="q" aria-label="Compartilhar a pergunta">${ic("enviar", 16)} Compartilhar</button></div></section>
+      <section class="gd-pergunta"><small>Uma pergunta para levar consigo</small><p>${inlG(d.pergunta)}</p></section>
       <section class="gd-pratica"><span class="rotulo"><span class="gd-ic">${ic("check", 16, 2.4)}</span>Prática do dia</span>${parG(d.pratica, "")}</section>
       <section class="secao sem-linha gd-ora"><span class="rotulo"><span class="gd-ic">${MAOS}</span>Oração</span>${parG(d.oracao, "gd-oracao")}</section>
       <section class="gd-frase"><span class="rotulo">Frase para guardar</span><p>${inlG(d.frase)}</p><div class="bloco-share"><button class="btn-pilula" data-acao="compartilhar" data-tab="t" aria-label="Compartilhar a frase para guardar">${ic("enviar", 16)} Compartilhar</button></div></section>
@@ -560,7 +560,7 @@
   function devNovo(d, at) {
     return `<section class="secao"><span class="rotulo">A conversa</span>${d.conversa.map((p) => `<p class="leitura">${esc(p)}</p>`).join("")}</section>
         <section class="secao"><span class="rotulo">A verdade profunda</span><p class="leitura">${esc(d.verdade)}</p>${cShare("d", 0, at, "a verdade profunda")}</section>
-        <section class="secao sem-linha evang-c"><span class="rotulo">A resposta do Evangelho</span><p class="leitura">${esc(d.evangelho)}</p></section>
+        <section class="secao sem-linha evang-c"><span class="rotulo">A resposta do Evangelho</span><p class="leitura">${esc(d.evangelho)}</p>${cShare("g", 0, at, "a resposta do Evangelho")}</section>
         <section class="conversa"><span class="rotulo">Para conversar</span><ol class="perg-c">${d.perguntas.map((q, i) => `<li>${esc(q)}<button class="perg-share" data-acao="c-compartilhar" data-tab="q" data-parte="${i}" ${at} aria-label="Compartilhar a pergunta ${i + 1}">${ic("enviar", 15)}</button></li>`).join("")}</ol></section>
         <section class="pratica-c"><span class="rotulo">Prática do dia</span><p>${esc(d.pratica)}</p></section>`;
   }
@@ -873,6 +873,8 @@
     }
     if (tab === "d" && d.verdade) return { ...base, topo: "A VERDADE PROFUNDA", texto: d.verdade, sub: tituloDia(d.titulo), rodape: d.ref.toUpperCase(),
       msg: `${d.verdade}\n\n${tituloDia(d.titulo)} (${d.ref})\n\n${marca}: ${link}`, arquivo: arq };
+    if (tab === "g" && d.evangelho) return { ...base, topo: "A RESPOSTA DO EVANGELHO", texto: d.evangelho, sub: tituloDia(d.titulo), rodape: d.ref.toUpperCase(),
+      msg: `${d.evangelho}\n\n${tituloDia(d.titulo)} (${d.ref})\n\n${marca}: ${link}`, arquivo: arq };
     if (tab === "q" && d.perguntas) {
       const q = d.perguntas[Math.min(S.share.parte || 0, d.perguntas.length - 1)];
       return { ...base, topo: "PARA CONVERSAR A DOIS", texto: q, sub: tituloDia(d.titulo), rodape: d.ref.toUpperCase(),
@@ -909,8 +911,11 @@
       return { topo: `${prefixo} · A VERDADE PROFUNDA`, texto: t, sub: d.t, rodape: d.ref.toUpperCase(), link,
         msg: `${t}\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-${c.pre ? "exemplo" : "dia-" + n}-verdade.png` };
     }
-    if (tab === "q") return { topo: `${prefixo} · UMA PERGUNTA PARA LEVAR`, texto: d.pergunta, sub: d.t, rodape: d.ref.toUpperCase(), link,
-      msg: `Uma pergunta para levar consigo hoje:\n\n${d.pergunta}\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-${c.pre ? "exemplo" : "dia-" + n}-pergunta.png` };
+    if (tab === "g") {
+      const ps = d.evangelho || [], t = ps[Math.min(S.share.parte || 0, ps.length - 1)] || "";
+      return { topo: `${prefixo} · A RESPOSTA DO EVANGELHO`, texto: t, sub: d.t, rodape: d.ref.toUpperCase(), link,
+        msg: `${t}\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-${c.pre ? "exemplo" : "dia-" + n}-evangelho.png` };
+    }
     if (tab === "t") return { topo: `${prefixo} · FRASE PARA GUARDAR`, texto: `“${d.frase}”`, sub: d.t, rodape: d.ref.toUpperCase(), link,
       msg: `“${d.frase}”\n\n${d.t} (${d.ref})\n\n365 dias de gratidão: ${link}`, arquivo: `gratidao-${c.pre ? "exemplo" : "dia-" + n}.png` };
     if (tab === "a") return { topo: "MINHA ÁRVORE DA GRATIDÃO", texto: `${c.nF} ${c.nF === 1 ? "folha" : "folhas"} · ${G.faseArvore(c.nF).toLowerCase()}`,
@@ -930,12 +935,12 @@
     const dShareC = casal ? DC[(S.p.teste || CC().pre ? 1 : (S.p.dia || CC().card)) - 1] || {} : {};
     const rotE = dShareC.frase ? "Frase do dia" : "Ensino do dia";
     const abaM = dShareC.frase ? [["m", "Montar"]] : [];
-    const abaC = [...(dShareC.verdade ? [["d", "Verdade profunda"]] : []), ...(dShareC.perguntas ? [["q", "Pergunta"]] : [])];
-    const abaG = [["v", "Versículo"], ["d", "Verdade profunda"], ["q", "Pergunta"], ["t", "Frase do dia"]];
+    const abaC = [...(dShareC.verdade ? [["d", "Verdade profunda"]] : []), ...(dShareC.evangelho ? [["g", "Evangelho"]] : []), ...(dShareC.perguntas ? [["q", "Pergunta"]] : [])];
+    const abaG = [["v", "Versículo"], ["d", "Verdade profunda"], ["g", "Evangelho"], ["t", "Frase do dia"]];
     const abas = casal ? (testeC ? [["v", "Versículo"], ...abaC, ["e", rotE], ...abaM] : [["v", "Versículo"], ...abaC, ["e", rotE], ...abaM, ["a", "Nossa árvore"]])
       : (c.pre ? [["c", "Convite"], ...abaG] : [...abaG, ["a", "Minha árvore"]]);
     const dG = casal ? null : (c.pre ? EX : DIAS[(S.p.dia || c.card) - 1]);
-    const partes = casal ? (tab === "q" ? dShareC.perguntas || [] : []) : (tab === "d" && dG ? dG.verdade || [] : []);
+    const partes = casal ? (tab === "q" ? dShareC.perguntas || [] : []) : (dG && (tab === "d" || tab === "g") ? dG[tab === "d" ? "verdade" : "evangelho"] || [] : []);
     const rotP = casal ? "Pergunta" : "Parte";
     const lista = casal ? G.MODELOS_CASAL : G.MODELOS;
     if (S.share.modelo >= lista.length) S.share.modelo = 0;
