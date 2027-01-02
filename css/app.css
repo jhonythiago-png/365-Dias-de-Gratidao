@@ -764,3 +764,18 @@ button[disabled] { opacity: 0.6; cursor: default; }
   .jv-card-tit { font-size: calc(20px * var(--k)); }
   .gd-verdade, .gd-pergunta, .gd-pratica, .gd-frase { padding-left: 14px; padding-right: 14px; }
 }
+
+/* ---- Compartilhar por bloco ---- */
+.bloco-share{display:flex;justify-content:flex-end;margin-top:14px}
+.bloco-share .btn-pilula{min-height:40px;padding:0 14px;font-size:13.5px}
+.gd-verdade .bloco-share .btn-pilula{background:transparent;color:#F6F0E4;border-color:rgba(246,240,228,.45)}
+.gd-frase .bloco-share{justify-content:center}
+.frase-c .bloco-share{justify-content:center}
+.perg-c li{position:relative;padding-right:46px}
+.perg-share{position:absolute;right:0;top:-2px;width:40px;height:40px;border-radius:50%;border:1px solid #E3C7CC;background:var(--papel);color:#7A3343;display:flex;align-items:center;justify-content:center;padding:0}
+.partes-share{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0 2px;text-align:center}
+.partes-share span{font-size:13px;color:var(--texto-2,#5E665D)}
+.partes-share div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.partes-share button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--borda);background:transparent;color:var(--texto);font-size:14px;font-weight:700}
+.partes-share button.ativo{border-color:#BD955D;background:#F4E5C8}
+.app.casal .partes-share button.ativo{border-color:#B0707E;background:#F6DCE0;color:#5A2433}
